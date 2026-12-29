@@ -39,6 +39,7 @@ function options() {
   if ($("#labels").textContent !== names.join("")) {
     $("#labels").replaceChildren(...names.map((name, i) => {
       const button = document.createElement("button");
+      button.className = "kit-option";
       button.textContent = name;
       button.onclick = () => {
         if (label() === i) return;
@@ -71,6 +72,7 @@ function show(next, message = "") {
   revision++;
   page = next;
   $("main").dataset.page = next;
+  $("main").classList.toggle("kit-stage", next === "home");
   lens.close();
   ready = false;
   if (save.href) URL.revokeObjectURL(save.href);

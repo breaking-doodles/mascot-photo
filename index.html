@@ -22,25 +22,27 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg">
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/fonts.css">
+  <link rel="stylesheet" href="styles/kit.css">
   <link rel="stylesheet" href="styles/tool.css">
 </head>
 <body>
-  <main data-page="home">
+  <main class="kit-stage" data-page="home">
     <div id="home">
-      <img class="ring" src="assets/shapes/ring-dotted-pink.svg" alt="">
-      <img class="star" src="assets/shapes/starburst.svg" alt="">
-      <div class="plate">
+      <div class="brand">
+        <img src="assets/logo/logo-mark.svg" alt="">
         <img src="assets/logo/wordmark-zh.svg" alt="亂入中">
-        <h1>吉祥物合照</h1>
+        <img src="assets/shapes/arrow-long.svg" alt="">
       </div>
+      <h1 class="kit-title">吉祥物合照</h1>
+      <p>讓 Bezier 和 Clipdrop 闖進你的鏡頭！</p>
       <img class="bezier" src="assets/mascots/bezier-sticker.svg" alt="">
       <img class="clip" src="assets/mascots/clipdrop-sticker.svg" alt="">
     </div>
     <div id="bar" hidden>
       <button id="back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span>返回</span></button>
       <div id="formats" class="segments" role="group" aria-label="照片版型">
-        <button value="post" aria-pressed="true">貼文</button>
-        <button value="story" aria-pressed="false">限動</button>
+        <button class="kit-option" value="post" aria-pressed="true">貼文</button>
+        <button class="kit-option" value="story" aria-pressed="false">限動</button>
       </div>
       <button id="switch" aria-label="切換鏡頭" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/></svg></button>
     </div>
@@ -54,14 +56,14 @@
     <div id="extras" hidden>
       <span id="label-name">字標</span>
       <div id="labels" class="segments" role="group" aria-labelledby="label-name"></div>
-      <button id="tag" aria-pressed="false" aria-label="在照片加上 @nyustdmd"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>@nyustdmd</button>
+      <button id="tag" class="kit-option" aria-pressed="false" aria-label="在照片加上 @nyustdmd"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>@nyustdmd</button>
     </div>
     <button id="shoot" aria-label="拍照" hidden></button>
     <div class="actions">
-      <button id="open" class="primary">開相機</button>
-      <button id="album">從相簿選</button>
-      <a id="save" class="primary" download="breaking-doodles-post.jpg" hidden>存照片</a>
-      <button id="share" hidden>分享</button>
+      <button class="kit-button is-primary" id="open"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v15H3z"/><circle cx="12" cy="13" r="4"/></svg>開相機</button>
+      <button class="kit-button" id="album"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1"/><path d="m3 18 5-5 3 3 5-6 5 6"/></svg>從相簿選</button>
+      <a class="kit-button is-primary" id="save" download="breaking-doodles-post.jpg" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg>存照片</a>
+      <button class="kit-button" id="share" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>分享</button>
       <input type="file" accept="image/*" hidden>
     </div>
     <div id="social" hidden>
