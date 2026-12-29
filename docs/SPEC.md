@@ -4,7 +4,7 @@
 
 ## 流程
 1. 首頁：一句說明、「開相機」、「從相簿選」，以及清楚的「照片只留在你的手機，不會上傳」。按下才要求相機權限。
-2. 拍照：3:4 直式取景，吉祥物即時疊在上面；可切換前後鏡頭（只有一顆鏡頭就藏起來）、換構圖、拍照。前鏡頭預覽是鏡像，**成品和預覽看到的一致**，但吉祥物和字標不能反過來。
+2. 拍照：3:4 直式取景，吉祥物即時疊在上面；可切換前後鏡頭（開啟成功後，觸控裝置或偵測到多顆鏡頭時顯示切換鈕）、換構圖、拍照。前鏡頭預覽是鏡像，**成品和預覽看到的一致**，但吉祥物和字標不能反過來。
 3. 結果：貼文 1080 × 1440 或限動 1080 × 1920 的 JPEG（品質 0.92）。「存照片」「分享」（手機一律顯示，桌機支援分享檔案才顯示）、「重拍」。結果頁也能換構圖。
 
 ## 構圖
@@ -16,6 +16,8 @@
 - `index.html` 加 CSP meta：`default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'`，用瀏覽器規則保證不上傳。
 - 相機被拒絕、沒有相機、LINE／Facebook 內建瀏覽器不支援時，顯示看得懂的說明並引導「從相簿選」（`<input type="file" accept="image/*">`）。
 - 相簿照片用 `createImageBitmap(file, { imageOrientation: "from-image" })`，失敗改用 `<img>`；依版型置中裁切，大照片不要當掉，選到不是圖片的檔案要提示。
+- 先用 facingMode 指定方向（exact）。遇到 OverconstrainedError、NotFoundError，或瀏覽器仍給另一個方向時（先關掉那個串流），才依鏡頭標籤找同方向的 deviceId（exact），找不到或仍遇到這兩種錯誤才改用 ideal。鏡像與切換判斷依序採用串流設定、鏡頭標籤、要求的方向。
+- 觸控裝置以 `(pointer: coarse)` 判斷。只有按切換後方向沒變，才在 role=status 顯示「這個瀏覽器切不到另一顆鏡頭，請用 Safari、Chrome 開啟。」仍可拍照或再試。
 - 離開拍照畫面、切到背景時停止鏡頭；回來要能繼續。快速切換鏡頭時舊的串流一定要關掉，不能外洩。
 - `<video>` 要 `playsinline muted`。iPhone Safari 要能用。分享要在使用者點擊時立刻呼叫（先把 blob 準備好）。使用者取消分享不是錯誤。
 - 320 px 寬到桌機都好用，按鈕至少 44 px，尊重 reduced-motion，狀態用 role=status。

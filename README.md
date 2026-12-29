@@ -50,7 +50,7 @@
 | 🏷️ | **標記帳號** | 結果頁可選擇在照片加上 `@nyustdmd`，預設關閉；也附 IG、FB 連結 |
 
 > [!IMPORTANT]
-> LINE、Facebook、Instagram 的內建瀏覽器不能下載，請長按照片儲存。無法開相機時，改用 Safari、Chrome 或從相簿選。
+> LINE、Facebook、Instagram 的內建瀏覽器不能下載，請長按照片儲存。手機即使只偵測到一顆鏡頭，也會顯示切換鈕。若切換後仍是原鏡頭，可以繼續拍照、再試一次，或改用 Safari、Chrome 開啟。無法開相機時也能從相簿選。
 
 ## 運作方式
 

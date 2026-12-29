@@ -190,3 +190,106 @@ test("字標都能關閉，限動可放上方或下方，且避開 IG 介面和�
     assert.ok(y + 110 <= 1920 * .22 || y >= 1920 * .6);
   }
 });
+
+function mockCamera(t, getUserMedia, enumerateDevices = async () => [
+  { kind: "audioinput", label: "Back", deviceId: "mic" },
+  { kind: "videoinput", label: "Front", deviceId: "1" },
+  { kind: "videoinput", label: "後鏡頭", deviceId: "2" },
+]) {
+  const old = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, "navigator", old);
+    else delete globalThis.navigator;
+  });
+  const mediaDevices = { getUserMedia, enumerateDevices };
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { mediaDevices } });
+  const video = { classList: { toggle(_, value) { video.mirror = value; } }, play() {} };
+  return { lens: camera(video), video };
+}
+
+function mockStream(label, facingMode) {
+  const track = { label, getSettings: () => ({ facingMode }), stop() { this.stopped = true; } };
+  return { getTracks: () => [track], getVideoTracks: () => [track] };
+}
+
+test("直接指定方向成功，普通網路攝影機維持鏡像", async t => {
+  const { lens, video } = mockCamera(t, async ({ video }) => {
+    assert.deepEqual(video.facingMode, { exact: "user" });
+    return mockStream("Webcam");
+  }, () => assert.fail("不需列舉鏡頭"));
+  assert.equal(await lens.open("user"), "user");
+  assert.equal(video.mirror, true);
+});
+
+test("指定方向失敗，用標籤找到後鏡頭", async t => {
+  const calls = [];
+  const { lens, video } = mockCamera(t, async ({ video }) => {
+    calls.push(video.facingMode ?? video.deviceId);
+    if (calls.length === 1) throw new DOMException("", "OverconstrainedError");
+    return mockStream("Rear");
+  });
+  assert.equal(await lens.open("environment"), "environment");
+  assert.deepEqual(calls, [{ exact: "environment" }, { exact: "2" }]);
+  assert.equal(video.mirror, false);
+});
+
+for (const [label, mode] of [["Back", "user"], ["前置鏡頭", undefined]]) {
+  test("指定方向和編號都失敗，ideal 依" + (mode ? "設定" : "標籤") + "辨認前鏡頭", async t => {
+    const calls = [];
+    const { lens, video } = mockCamera(t, async ({ video }) => {
+      calls.push(video.facingMode ?? video.deviceId);
+      if (calls.length < 3) throw new DOMException("", "NotFoundError");
+      return mockStream(label, mode);
+    });
+    assert.equal(await lens.open("environment"), "user");
+    assert.deepEqual(calls, [{ exact: "environment" }, { exact: "2" }, { ideal: "environment" }]);
+    assert.equal(video.mirror, true);
+  });
+}
+
+test("拒絕權限後不再要求相機", async t => {
+  let calls = 0;
+  const { lens } = mockCamera(t, async () => {
+    calls++;
+    throw new DOMException("", "NotAllowedError");
+  }, () => assert.fail("不應列舉鏡頭"));
+  await assert.rejects(lens.open("user"), { name: "NotAllowedError" });
+  assert.equal(calls, 1);
+});
+
+test("列舉時關閉，不再開鏡頭", async t => {
+  let calls = 0;
+  const { lens } = mockCamera(t, async () => {
+    calls++;
+    throw new DOMException("", "NotFoundError");
+  }, async () => {
+    lens.close();
+    return [{ kind: "videoinput", label: "Back", deviceId: "2" }];
+  });
+  assert.equal(await lens.open("environment"), undefined);
+  assert.equal(calls, 1);
+});
+
+for (const step of [2, 3]) {
+  test("第 " + step + " 次開鏡頭時關閉，遲到的串流會停止", async t => {
+    const stream = mockStream("Back");
+    let calls = 0;
+    const { lens, video } = mockCamera(t, async () => {
+      if (++calls < step) throw new DOMException("", "NotFoundError");
+      lens.close();
+      return stream;
+    });
+    assert.equal(await lens.open("environment"), undefined);
+    assert.equal(stream.getTracks()[0].stopped, true);
+    assert.equal(video.srcObject, null);
+    assert.equal(calls, step);
+  });
+}
+
+test("指定後鏡頭卻拿到前鏡頭時，關掉再依標籤找", async t => {
+  const front = mockStream("Front", "user"), back = mockStream("後鏡頭", "environment");
+  const { lens, video } = mockCamera(t, async ({ video }) => video.deviceId ? back : front);
+  assert.equal(await lens.open("environment"), "environment");
+  assert.equal(front.getTracks()[0].stopped, true);
+  assert.equal(video.srcObject, back);
+});
