@@ -186,8 +186,8 @@ export const styles = [
   { name: "海報", paint: poster },
   { name: "只有 Bezier" },
   { name: "只有 Clipdrop" },
-  { name: "跑步小人 Logo" },
-  { name: "英文塗鴉 Logo" },
+  { name: "跑步小人 Logo", corner: "br" },
+  { name: "英文塗鴉 Logo", corner: "bl" },
 ];
 
 const teal = "#40c2c2";
@@ -276,6 +276,36 @@ export function anchor(x, y, { height, top, bottom }) {
     x < 400 ? 0 : x > 680 ? 1080 : 540,
     y < height * .3 ? top : y > height * .55 ? bottom : y,
   ];
+}
+
+// 位置代號先上下（t、b），再左中右（l、c、r）。座標是圖案中心，寬高含白邊。
+export function artPosition([key, x, y, width], format, size, corner, labelY) {
+  const ratio = ratios[key];
+  if (corner?.startsWith("t")) {
+    const top = format.top ? (labelY === 260 ? 382 : 260) : 24;
+    const face = format.height * (format.top ? .22 : .18);
+    // 能放在臉上方就用整段高度，否則收進側邊。
+    width = Math.max(246, Math.min(400, (face - top) / ratio)) * size;
+    x = corner === "tl" ? 24 + width / 2 : 1056 - width / 2;
+    y = top + width * ratio / 2;
+  } else {
+    if (corner && (corner === "bl") !== (x < 540)) x = 1080 - x;
+    const [ax, ay] = anchor(x, y, format);
+    x = ax + (x - ax) * size;
+    y = ay + (y - ay) * size;
+    width *= size;
+  }
+  return { x, y, width, height: width * ratio };
+}
+
+export function accountPosition(format, position = "bc", textWidth, corner, logo) {
+  const above = position.startsWith("t");
+  const belowLogo = above && position === corner;
+  const width = Math.min(textWidth + 64, belowLogo ? 210 : 400);
+  const x = { l: 60, c: 540 - width / 2, r: 1020 - width }[position[1]];
+  let y = above ? (format.top ? 260 : 60) : format.accountY;
+  if (belowLogo) y = logo.y + logo.height / 2 + 12;
+  return { x, y, width, height: 72 };
 }
 
 export function crop(width, height, outputHeight = 1440) {
@@ -384,18 +414,23 @@ export async function loadArt() {
   images.lockup = sticker(images.lockup, logoRatios.lockup, 644);
 }
 
-export function drawFrame(ctx, index, format = formats.post, label = 0, tagged = false, size = 1) {
-  const { frames, labels, rounded, accountY } = format;
+export function drawFrame(ctx, index, format = formats.post, label = 0, tagged = false, size = 1, positions = {}) {
+  const { frames, labels, rounded } = format;
   const { y: labelY, shift } = labels[label];
-  const { paint, text } = styles[index];
+  const { paint, text, corner: initial } = styles[index];
+  const corner = positions[index] ?? initial;
+  let logo;
   paint?.(ctx, format, size);
-  for (const [key, x, y, width, angle, flip] of frames[index]) {
+  for (const item of frames[index]) {
+    const [key, , , width, angle, flip] = item;
+    const art = artPosition(item, format, size, corner, labelY);
+    if (corner) logo = art;
     const image = images[key];
     const height = width * ratios[key];
-    const [ax, ay] = anchor(x, y, format);
     ctx.save();
-    ctx.translate(ax + (x - ax) * size, ay + (y - ay) * size);
-    ctx.scale(size, size);
+    ctx.translate(art.x, art.y);
+    const scale = art.width / width;
+    ctx.scale(scale, scale);
     ctx.rotate(angle * Math.PI / 180);
     ctx.scale(flip ? -1 : 1, 1);
     ctx.drawImage(image, -width / 2, -height / 2, width, height);
@@ -409,7 +444,7 @@ export function drawFrame(ctx, index, format = formats.post, label = 0, tagged =
   }
   ctx.font = font;
   if (labelY === null) {
-    if (tagged) drawAccount(ctx, accountY);
+    if (tagged) drawAccount(ctx, accountPosition(format, positions.account, ctx.measureText(account).width, corner, logo));
     return;
   }
   const left = shift?.[index] ?? 0;
@@ -431,12 +466,11 @@ export function drawFrame(ctx, index, format = formats.post, label = 0, tagged =
 }
 
 // 關掉字標但仍要標記帳號時，只留一塊剛好放得下帳號的底板。
-function drawAccount(ctx, y) {
-  const width = ctx.measureText(account).width;
+function drawAccount(ctx, { x, y, width, height }) {
   ctx.fillStyle = "#f6f8f7";
   ctx.beginPath();
-  ctx.roundRect(540 - width / 2 - 32, y, width + 64, 72, 24);
+  ctx.roundRect(x, y, width, height, 24);
   ctx.fill();
   ctx.fillStyle = "#006f73";
-  ctx.fillText(account, 540 - width / 2, y + 47);
+  ctx.fillText(account, x + 32, y + 47, width - 64);
 }

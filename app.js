@@ -15,6 +15,20 @@ const save = $("#save");
 const share = $("#share");
 // LINE、Facebook、Instagram 的內建瀏覽器不能下載，點了反而會離開頁面，只能長按儲存。
 const inApp = /\bLine\/|FBA[NV]|Instagram/i.test(navigator.userAgent);
+function homeHint() {
+  if (!inApp || status.textContent) return;
+  if (!/\bLine\//i.test(navigator.userAgent)) {
+    status.textContent = "想直接分享或下載，請用 Safari、Chrome 開啟。";
+    return;
+  }
+  const link = document.createElement("a");
+  const url = new URL(location.href);
+  url.searchParams.set("openExternalBrowser", "1");
+  link.href = url.href;
+  link.textContent = "用瀏覽器開啟，才能分享和下載";
+  status.append(link);
+}
+
 let page = "home";
 let facing = "user";
 let frame = 0;
@@ -22,7 +36,7 @@ let tagged = false;
 let size = 1; // 預設「中」，太大容易擋到旁邊的人
 const picked = new Map(); // 兩種版型各自記住字標位置
 let revision = 0;
-let files;
+let files, canShare;
 let ready = false;
 let multiple = false;
 
@@ -34,7 +48,55 @@ function press(buttons, index) {
   buttons.forEach((button, i) => button.setAttribute("aria-pressed", i === index));
 }
 
+const positions = {};
+const panel = $("#positions");
+const toggle = $("#position");
+const corners = $("#corners");
+const accounts = $("#accounts");
+
+function setPanel(open) {
+  panel.hidden = !open;
+  toggle.setAttribute("aria-expanded", open);
+  panel.classList.remove("above");
+  if (open && matchMedia("(orientation: landscape)").matches && panel.getBoundingClientRect().bottom > innerHeight) {
+    panel.classList.add("above");
+  }
+}
+
+toggle.onclick = () => setPanel(panel.hidden);
+document.addEventListener("click", event => {
+  if (!panel.hidden && event.target !== toggle && !panel.contains(event.target)) setPanel(false);
+});
+document.addEventListener("keydown", event => {
+  if (!panel.hidden && event.key === "Escape") {
+    setPanel(false);
+    toggle.focus();
+  }
+});
+
+for (const group of [corners, accounts]) {
+  for (const [value, name] of Object.entries({ tl: "左上", tc: "中上", tr: "右上", bl: "左下", bc: "中下", br: "右下" })) {
+    if (group === corners && value.endsWith("c")) continue;
+    const button = document.createElement("button");
+    button.className = "kit-option";
+    button.value = value;
+    button.setAttribute("aria-label", name);
+    button.onclick = () => {
+      positions[group === corners ? frame : "account"] = value;
+      page === "result" ? result() : preview();
+    };
+    group.append(button);
+  }
+}
+
 function options() {
+  corners.hidden = !styles[frame].corner;
+  accounts.hidden = page !== "result" || !tagged || format.labels[label()].y !== null;
+  $("#positions p").hidden = !corners.hidden || !accounts.hidden;
+  for (const group of [corners, accounts]) {
+    const selected = group === corners ? positions[frame] ?? styles[frame].corner : positions.account ?? "bc";
+    for (const button of group.querySelectorAll("button")) button.setAttribute("aria-pressed", button.value === selected);
+  }
   press([...$("#frames").children], frame);
   press([...$("#sizes").children], size);
   const names = format.labels.map(({ name }) => name);
@@ -67,13 +129,13 @@ function options() {
     small.imageSmoothingQuality = "high";
     small.drawImage(base, 0, 0);
     small.scale(base.width / 1080, base.height / format.height);
-    drawFrame(small, i, format, label(), tagged, sizes[size].scale);
+    drawFrame(small, i, format, label(), page === "result" && tagged, sizes[size].scale, positions);
   }
 }
 
 function preview() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, format, label(), false, sizes[size].scale);
+  drawFrame(ctx, frame, format, label(), false, sizes[size].scale, positions);
   options();
 }
 
@@ -81,6 +143,7 @@ function show(next, message = "") {
   // 只是換選項時保留按鈕，畫面才不會跳動。
   const again = next === "result" && page === "result";
   revision++;
+  if (page !== next) setPanel(false);
   page = next;
   $("main").dataset.page = next;
   $("main").classList.toggle("kit-stage", next === "home");
@@ -103,6 +166,7 @@ function show(next, message = "") {
   $("#switch").hidden = next !== "camera" || !multiple;
   $("#back span").textContent = next === "result" ? "重拍" : "返回";
   if (!again) status.textContent = message;
+  if (next === "home") homeHint();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (next === "camera") preview();
 }
@@ -146,7 +210,7 @@ function result() {
   const current = revision;
   const rect = crop(original.width, original.height, format.height);
   ctx.drawImage(original, ...rect, 0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, format, label(), tagged, sizes[size].scale);
+  drawFrame(ctx, frame, format, label(), tagged, sizes[size].scale, positions);
   options();
   canvas.toBlob(blob => {
     if (current !== revision) return;
@@ -160,7 +224,8 @@ function result() {
     status.textContent = inApp ? "請長按照片儲存。" : "也可以長按照片儲存。";
     files = [new File([blob], save.download, { type: blob.type })];
     share.disabled = false;
-    share.hidden = !(navigator.share && navigator.canShare?.({ files }));
+    canShare = navigator.share && navigator.canShare?.({ files });
+    share.hidden = !canShare && !inApp && !matchMedia("(pointer: coarse)").matches;
     // 原本按的按鈕已經藏起來，把焦點帶到下一步。
     if (document.activeElement === document.body) (save.hidden ? $("#back") : save).focus({ preventScroll: true });
   }, "image/jpeg", .92);
@@ -265,6 +330,7 @@ $("#sizes").append(...sizes.map(({ name }, i) => {
 let drawn = "";
 window.addEventListener("resize", () => {
   if (page !== "camera" && page !== "result") return;
+  if (!panel.hidden) setPanel(true);
   const now = $("#frames canvas").clientHeight + "@" + devicePixelRatio;
   if (now !== drawn) options();
   drawn = now;
@@ -275,6 +341,12 @@ $("#back").onclick = () => {
   $("#open").focus();
 };
 share.onclick = async () => {
+  if (!canShare) {
+    status.textContent = inApp
+      ? "這裡不能直接分享，請長按照片儲存，或用 Safari、Chrome 開啟這個網頁。"
+      : "這個瀏覽器不能直接分享，請先存照片，再到 App 分享。";
+    return;
+  }
   const current = revision;
   try {
     await navigator.share({ files });
@@ -284,6 +356,7 @@ share.onclick = async () => {
 };
 
 function pause() {
+  setPanel(false);
   if (page === "camera") show("paused", "相機已暫停");
 }
 function resume() {
@@ -293,6 +366,7 @@ window.addEventListener("pagehide", pause);
 window.addEventListener("pageshow", resume);
 document.addEventListener("visibilitychange", () => document.hidden ? pause() : resume());
 
+homeHint();
 busy(true);
 loadArt().then(() => busy(false)).catch(() => {
   status.textContent = "無法載入貼圖或字型，請重新整理。";

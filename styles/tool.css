@@ -194,6 +194,43 @@ small { font-size: 14px; }
 #shoot:active { box-shadow: inset 0 0 0 10px var(--charcoal); }
 #shoot:disabled { background: var(--grey); cursor: wait; }
 #size, #extras, #social { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+#size { position: relative; flex-wrap: nowrap; white-space: nowrap; }
+#position { min-height: 44px; padding-inline: 8px; }
+#positions {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: 260px;
+  padding: 8px;
+  background: white;
+  color: var(--charcoal);
+  border-radius: var(--radius);
+  box-shadow: 0 3px 16px #0003;
+  font-size: 14px;
+  white-space: normal;
+}
+#positions.above { top: auto; bottom: calc(100% + 4px); }
+#positions [role=group] { display: grid; grid-template-columns: repeat(2, 44px); gap: 2px; }
+#positions #accounts { grid-template-columns: repeat(3, 44px); }
+#positions span { grid-column: 1 / -1; }
+#positions button { min-height: 44px; padding: 7px; align-items: start; }
+#positions button::before { content: ""; width: 12px; height: 12px; background: currentColor; }
+#positions [value^="b"] { align-items: end; }
+#positions [value$="l"] { justify-content: start; }
+#positions [value$="r"] { justify-content: end; }
+#positions :focus-visible { outline-color: var(--teal-ink); }
+@media (max-width: 350px) {
+  #size { gap: 4px; font-size: 14px; }
+  #sizes { gap: 2px; }
+}
+/* 直拿時讓快門下方也留得下展開的選單。 */
+@media (orientation: portrait) and (max-width: 859px) {
+  [data-page="camera"] { --chrome: 376px; gap: 4px; padding-bottom: 68px; }
+  [data-page="camera"] #frames canvas { height: 56px; }
+}
 #tag { min-height: 44px; padding: 0 10px 0 8px; gap: 4px; font-size: 14px; }
 #tag svg { width: 20px; height: 20px; border: 2px solid; border-color: var(--charcoal); color: transparent; }
 #tag[aria-pressed="true"] svg { background: var(--charcoal); color: white; }
