@@ -46,17 +46,21 @@ const storyFrames = [
   ],
 ];
 
+// 限動的上方和下方都在 IG 介面不會蓋到的範圍內。
 export const formats = {
-  post: { height: 1440, frames, labelY: 1330 },
-  story: { height: 1920, frames: storyFrames, labelY: 1540, rounded: true },
+  post: {
+    height: 1440, frames, accountY: 1340,
+    labels: [{ name: "下方", y: 1330 }, { name: "關閉", y: null }],
+  },
+  story: {
+    height: 1920, frames: storyFrames, accountY: 1560, rounded: true,
+    labels: [
+      { name: "下方", y: 1540 },
+      { name: "上方", y: 260, shift: [0, 0, 110, 0] }, // 第三組左上角有吉祥物，往右讓開
+      { name: "關閉", y: null },
+    ],
+  },
 };
-
-// 只給限動用。上方和下方都在 IG 介面不會蓋到的範圍內。
-export const storyLabels = [
-  { name: "下方", y: 1540 },
-  { name: "上方", y: 260, shift: [0, 0, 110, 0] }, // 第三組左上角有吉祥物，往右讓開
-  { name: "關閉", y: null },
-];
 
 export function crop(width, height, outputHeight = 1440) {
   const w = Math.min(width, height * 1080 / outputHeight);
@@ -110,7 +114,8 @@ export async function loadArt() {
   await Promise.all([...loading, document.fonts.load(font, caption + account).catch(() => {})]);
 }
 
-export function drawFrame(ctx, index, { frames, labelY, rounded, shift } = formats.post, tagged = false) {
+export function drawFrame(ctx, index, { frames, labels, rounded, accountY } = formats.post, label = 0, tagged = false) {
+  const { y: labelY, shift } = labels[label];
   for (const [key, x, y, width, angle, flip] of frames[index]) {
     const image = images[key];
     const height = width * ratios[key];
@@ -123,7 +128,7 @@ export function drawFrame(ctx, index, { frames, labelY, rounded, shift } = forma
   }
   ctx.font = font;
   if (labelY === null) {
-    if (tagged) drawAccount(ctx);
+    if (tagged) drawAccount(ctx, accountY);
     return;
   }
   const left = shift?.[index] ?? 0;
@@ -145,12 +150,12 @@ export function drawFrame(ctx, index, { frames, labelY, rounded, shift } = forma
 }
 
 // 關掉字標但仍要標記帳號時，只留一塊剛好放得下帳號的底板。
-function drawAccount(ctx) {
+function drawAccount(ctx, y) {
   const width = ctx.measureText(account).width;
   ctx.fillStyle = "#f6f8f7";
   ctx.beginPath();
-  ctx.roundRect(540 - width / 2 - 32, 1560, width + 64, 72, 24);
+  ctx.roundRect(540 - width / 2 - 32, y, width + 64, 72, 24);
   ctx.fill();
   ctx.fillStyle = "#006f73";
-  ctx.fillText(account, 540 - width / 2, 1607);
+  ctx.fillText(account, 540 - width / 2, y + 47);
 }

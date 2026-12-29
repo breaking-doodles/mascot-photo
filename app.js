@@ -1,5 +1,5 @@
 import { camera } from "./camera.js";
-import { drawFrame, crop, formats, keepPhoto, loadArt, storyLabels } from "./frames.js";
+import { drawFrame, crop, formats, keepPhoto, loadArt } from "./frames.js";
 
 const $ = selector => document.querySelector(selector);
 const video = $("video");
@@ -19,14 +19,18 @@ let page = "home";
 let facing = "user";
 let frame = 0;
 let tagged = false;
-let label = 0;
+const picked = new Map(); // 兩種版型各自記住字標位置
 let revision = 0;
 let files;
 let ready = false;
 let multiple = false;
 
-function layout() {
-  return format === formats.story ? { ...format, labelY: storyLabels[label].y, shift: storyLabels[label].shift } : format;
+function label() {
+  return picked.get(format) ?? 0;
+}
+
+function showLabel() {
+  $("#label").textContent = "字標：" + format.labels[label()].name;
 }
 
 function show(next, message = "") {
@@ -42,17 +46,16 @@ function show(next, message = "") {
   video.hidden = next !== "camera";
   $("#home").hidden = next !== "home";
   $("#social").hidden = $("#tag").hidden = next !== "result";
-  $("#label").hidden = next === "home" || format !== formats.story;
   $("#formats").hidden = $("#studio").hidden = next === "home";
   $("#open").hidden = $("#album").hidden = next !== "home";
   $("#shoot").hidden = next !== "camera";
   $("#shoot").disabled = true;
   $("#switch").hidden = next !== "camera" || !multiple;
-  $("#back").hidden = $("#frame").hidden = next === "home";
+  $("#back").hidden = $("#frame").hidden = $("#label").hidden = next === "home";
   $("#back").textContent = next === "result" ? "重拍" : "返回";
   status.textContent = message;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (next === "camera") drawFrame(ctx, frame, layout());
+  if (next === "camera") drawFrame(ctx, frame, format, label());
 }
 
 function interrupted() {
@@ -94,7 +97,7 @@ function result() {
   const current = revision;
   const rect = crop(original.width, original.height, format.height);
   ctx.drawImage(original, ...rect, 0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, layout(), tagged);
+  drawFrame(ctx, frame, format, label(), tagged);
   canvas.toBlob(blob => {
     if (current !== revision) return;
     if (!blob) {
@@ -171,19 +174,19 @@ for (const button of document.querySelectorAll("#formats button")) {
     $('#formats [aria-pressed="true"]').setAttribute("aria-pressed", "false");
     button.setAttribute("aria-pressed", "true");
     canvas.height = format.height;
-    $("#label").hidden = format !== formats.story;
+    showLabel();
     $("#studio").style.setProperty("--ratio", canvas.width / format.height);
     save.download = "breaking-doodles-" + button.value + ".jpg";
     if (page === "result") return result();
-    drawFrame(ctx, frame, layout());
+    drawFrame(ctx, frame, format, label());
   };
 }
 $("#label").onclick = () => {
-  label = (label + 1) % storyLabels.length;
-  $("#label").textContent = "字標：" + storyLabels[label].name;
+  picked.set(format, (label() + 1) % format.labels.length);
+  showLabel();
   if (page === "result") return result();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, layout());
+  drawFrame(ctx, frame, format, label());
 };
 $("#tag").onclick = () => {
   tagged = !tagged;
@@ -194,7 +197,7 @@ $("#frame").onclick = () => {
   frame = (frame + 1) % format.frames.length;
   if (page === "result") return result();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, layout());
+  drawFrame(ctx, frame, format, label());
   status.textContent = "構圖 " + (frame + 1) + " / " + format.frames.length;
 };
 $("#back").onclick = () => {
