@@ -14,6 +14,8 @@ const fileInput = $("input");
 const photo = $("#photo");
 const save = $("#save");
 const share = $("#share");
+// LINE、Facebook、Instagram 的內建瀏覽器不能下載，點了反而會離開頁面，只能長按儲存。
+const inApp = /\bLine\/|FBA[NV]|Instagram/i.test(navigator.userAgent);
 let page = "home";
 let facing = "user";
 let frame = 0;
@@ -32,6 +34,7 @@ function show(next, message = "") {
   files = null;
   photo.removeAttribute("src");
   photo.hidden = save.hidden = share.hidden = true;
+  video.hidden = next !== "camera";
   $("#home").hidden = next !== "home";
   $("#studio").hidden = next === "home";
   $("#open").hidden = $("#album").hidden = next !== "home";
@@ -63,6 +66,7 @@ async function start() {
     facing = mode;
     ready = true;
     $("#shoot").disabled = false;
+    if (document.activeElement === document.body) $("#shoot").focus();
     status.textContent = "";
     const list = await devices.enumerateDevices?.().catch(() => []) ?? [];
     if (current !== revision) return;
@@ -91,10 +95,13 @@ function result() {
       return;
     }
     photo.src = save.href = URL.createObjectURL(blob);
-    photo.hidden = save.hidden = false;
-    status.textContent = "也可以長按照片儲存。";
+    photo.hidden = false;
+    save.hidden = inApp;
+    status.textContent = inApp ? "請長按照片儲存。" : "也可以長按照片儲存。";
     files = [new File([blob], save.download, { type: blob.type })];
     share.hidden = !(navigator.share && navigator.canShare?.({ files }));
+    // 原本按的按鈕已經藏起來，把焦點帶到下一步。
+    if (document.activeElement === document.body) (save.hidden ? $("#back") : save).focus();
   }, "image/jpeg", .92);
 }
 
@@ -163,10 +170,11 @@ $("#back").onclick = () => {
   $("#open").focus();
 };
 share.onclick = async () => {
+  const current = revision;
   try {
     await navigator.share({ files });
   } catch (error) {
-    if (error.name !== "AbortError") status.textContent = "分享失敗，請先存照片。";
+    if (current === revision && !["AbortError", "InvalidStateError"].includes(error.name)) status.textContent = "分享失敗，請先存照片。";
   }
 };
 

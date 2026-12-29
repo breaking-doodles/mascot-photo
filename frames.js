@@ -51,14 +51,21 @@ const caption = "Breaking Doodles";
 const font = '700 32px "Sarasa Mono TC"';
 const images = {};
 
+// Safari 對 SVG 呼叫 decode() 可能失敗，改等 onload。
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("圖案載入失敗：" + src));
+    image.src = src;
+  });
+}
+
 export async function loadArt() {
   const loading = Object.entries(paths).map(async ([key, path]) => {
-    const image = new Image();
-    image.src = 'assets/' + path + '.svg';
-    await image.decode();
-    images[key] = image;
+    images[key] = await loadImage("assets/" + path + ".svg");
   });
-  await Promise.all([...loading, document.fonts.load(font, caption)]);
+  await Promise.all([...loading, document.fonts.load(font, caption).catch(() => {})]);
 }
 
 export function drawFrame(ctx, index) {
