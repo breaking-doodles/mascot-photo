@@ -154,16 +154,22 @@ small { font-size: 14px; }
 #frames {
   position: relative;
   display: flex;
-  gap: 14px;
-  max-width: 100%;
-  /* 兩端淡出，看得出旁邊還有。 */
+  /* 間距跟著寬度變，最右邊剛好露出半張，看得出還可以滑。 */
+  gap: clamp(5px, (100% + 16px - 4.5 * 66px) / 4, 34px);
+  width: 100%;
   padding-inline: 16px;
-  mask-image: linear-gradient(to right, transparent, #000 16px calc(100% - 28px), transparent);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 #frames::-webkit-scrollbar { display: none; }
+/* 手機直拿時滑到螢幕邊，不要在半空中切斷。 */
+@media (max-width: 859px) and (orientation: portrait) {
+  #frames { justify-self: center; width: calc(100% + 24px); }
+}
+@media (max-width: 350px) {
+  #frames { gap: clamp(5px, (100% + 16px - 3.5 * 66px) / 3, 24px); }
+}
 #frames :focus-visible { outline-offset: -3px; }
 #frames button {
   flex: none;
@@ -233,7 +239,7 @@ main:not(:is(.kit-stage,[data-page="result"])) .actions { display: none; }
     padding-block: 4px;
   }
   #frames canvas { height: 44px; }
-  #frames { gap: 4px; }
+  #frames { gap: clamp(4px, (100% + 16px - 7.5 * 44px) / 7, 12px); }
   #frames button { width: 44px; }
   #extras { font-size: 14px; gap: 4px; }
   #extras #tag { padding-inline: 5px 7px; }
@@ -264,7 +270,7 @@ main:not(:is(.kit-stage,[data-page="result"])) .actions { display: none; }
 @media (min-width: 860px) and (min-height: 700px) {
   #frames button { width: max(44px, (100% - 48px) / 7); }
   #frames canvas { height: min(6vw, 54px); object-fit: contain; }
-  #frames { width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0; mask: none; overflow: visible; }
+  #frames { width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0; overflow: visible; }
 }
 
 @media print {
