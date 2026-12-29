@@ -40,6 +40,10 @@
       </div>
       <p>讓 Bezier 和 Clipdrop 亂入你的照片！</p>
     </div>
+    <div id="formats" role="group" aria-label="照片版型" hidden>
+      <button value="post" aria-pressed="true">貼文</button>
+      <button value="story" aria-pressed="false">限動</button>
+    </div>
     <div id="studio" hidden>
       <video playsinline muted aria-label="相機預覽"></video>
       <canvas width="1080" height="1440" aria-label="合照"></canvas>
@@ -49,7 +53,7 @@
     <div class="actions">
       <button id="open" class="primary">開相機</button>
       <button id="shoot" class="primary" hidden>拍照</button>
-      <a id="save" class="primary" download="breaking-doodles.jpg" hidden>存照片</a>
+      <a id="save" class="primary" download="breaking-doodles-post.jpg" hidden>存照片</a>
       <button id="share" hidden>分享</button>
       <button id="switch" hidden>切換鏡頭</button>
       <button id="frame" hidden>換構圖</button>

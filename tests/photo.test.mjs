@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crop, frames, ratios } from "../frames.js";
+import { crop, formats, ratios, keepPhoto } from "../frames.js";
 import { camera } from "../camera.js";
 
 test("橫幅、直幅與原比例都置中裁切", () => {
@@ -9,23 +9,47 @@ test("橫幅、直幅與原比例都置中裁切", () => {
   assert.deepEqual(crop(1080, 1440), [0, 0, 1080, 1440]);
 });
 
-test("每款都有兩隻吉祥物，旋轉後仍保留中央臉部空間", () => {
-
-  assert.ok(frames.length >= 4);
-  for (const frame of frames) {
-    for (const mascot of ["clip", "bezier"]) assert.ok(frame.some(([name]) => name === mascot));
-    for (const [name, x, y, width, angle] of frame) {
-      const radians = angle * Math.PI / 180;
-      const c = Math.abs(Math.cos(radians));
-      const s = Math.abs(Math.sin(radians));
-      const height = width * ratios[name];
-      const dx = (c * width + s * height) / 2;
-      const dy = (s * width + c * height) / 2;
-      assert.ok(x + dx <= 270 || x - dx >= 810 ||
-        y + dy <= 1440 * .18 || y - dy >= 1440 * .62, name + " " + x);
-    }
-  }
+test("限動橫幅、直幅與原比例都置中裁切", () => {
+  assert.deepEqual(crop(4000, 3000, 1920), [1156.25, 0, 1687.5, 3000]);
+  assert.deepEqual(crop(900, 2000, 1920), [0, 200, 900, 1600]);
+  assert.deepEqual(crop(1080, 1920, 1920), [0, 0, 1080, 1920]);
 });
+
+test("底片保留完整比例，長邊最多 2560", () => {
+  const ctx = { save() {}, restore() {}, fillRect() {}, drawImage() {} };
+  const canvas = { getContext: () => ctx };
+  keepPhoto(canvas, { videoWidth: 3840, videoHeight: 2160 });
+  assert.deepEqual([canvas.width, canvas.height], [2560, 1440]);
+  keepPhoto(canvas, { width: 600, height: 800 });
+  assert.deepEqual([canvas.width, canvas.height], [600, 800]);
+});
+
+test("兩種版型至少四組，素材一一對應", () => {
+  const names = frame => frame.map(([name]) => name);
+  assert.ok(formats.post.frames.length >= 4);
+  assert.deepEqual(formats.story.frames.map(names), formats.post.frames.map(names));
+});
+
+for (const [type, top, bottom] of [["post", .18, .62], ["story", .22, .60]]) {
+  test(type + " 兩隻吉祥物都在，旋轉後仍避開臉部並留在安全區", () => {
+    const { frames, height: outputHeight, labelY } = formats[type];
+    if (type === "story") assert.ok(labelY >= 1152 && labelY + 110 <= 1670);
+    for (const frame of frames) {
+      for (const mascot of ["clip", "bezier"]) assert.ok(frame.some(([name]) => name === mascot));
+      for (const [name, x, y, width, angle] of frame) {
+        const radians = angle * Math.PI / 180;
+        const c = Math.abs(Math.cos(radians));
+        const s = Math.abs(Math.sin(radians));
+        const height = width * ratios[name];
+        const dx = (c * width + s * height) / 2;
+        const dy = (s * width + c * height) / 2;
+        assert.ok(x + dx <= 270 || x - dx >= 810 ||
+          y + dy <= outputHeight * top || y - dy >= outputHeight * bottom, name + " " + x);
+        if (type === "story") assert.ok(y - dy >= 250 && y + dy <= 1670, name);
+      }
+    }
+  });
+}
 
 test("切換和關閉後才取得的串流也會停止", async t => {
   const pending = [];
