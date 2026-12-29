@@ -82,6 +82,7 @@ const paths = {
   logo: "logo/wordmark-zh",
 };
 const caption = "Breaking Doodles";
+export const account = "@nyustdmd";
 const font = '700 32px "Sarasa Mono TC"';
 const images = {};
 
@@ -99,10 +100,10 @@ export async function loadArt() {
   const loading = Object.entries(paths).map(async ([key, path]) => {
     images[key] = await loadImage("assets/" + path + ".svg");
   });
-  await Promise.all([...loading, document.fonts.load(font, caption).catch(() => {})]);
+  await Promise.all([...loading, document.fonts.load(font, caption + account).catch(() => {})]);
 }
 
-export function drawFrame(ctx, index, { frames, labelY, rounded } = formats.post) {
+export function drawFrame(ctx, index, { frames, labelY, rounded } = formats.post, tagged = false) {
   for (const [key, x, y, width, angle, flip] of frames[index]) {
     const image = images[key];
     const height = width * ratios[key];
@@ -124,5 +125,9 @@ export function drawFrame(ctx, index, { frames, labelY, rounded } = formats.post
   ctx.drawImage(images.logo, 293, labelY + 19, 197, 197 * 151 / 413);
   ctx.font = font;
   ctx.fillStyle = "#414141";
-  ctx.fillText(caption, 527, labelY + 67);
+  ctx.fillText(caption, 527, labelY + (tagged ? 48 : 67));
+  if (tagged) {
+    ctx.fillStyle = "#006f73";
+    ctx.fillText(account, 527, labelY + 89);
+  }
 }

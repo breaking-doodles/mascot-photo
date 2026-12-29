@@ -8,7 +8,7 @@ const html = read("index.html");
 
 test("頁面引用的檔案都存在，沒有外部資源", () => {
   for (const [, ref] of html.matchAll(/\b(?:href|src)="([^"#][^"]*)"/g)) {
-    if (ref.startsWith("/doodle-portal/")) continue;
+    if (ref.startsWith("/doodle-portal/") || /^https:\/\/www\.(instagram|facebook)\.com\/nyustdmd\/?$/i.test(ref)) continue; // 社群連結
     assert.doesNotMatch(ref, /^(?:https?:)?\/\//);
     assert.ok(existsSync(url(ref)), ref);
   }

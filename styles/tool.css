@@ -80,3 +80,6 @@ small { display: block; margin-top: 16px; color: #595959; }
   margin: 8px 0;
   min-height: 24px;
 }
+#tag[aria-pressed="true"] { background: var(--charcoal); color: white; }
+#social { font-size: 15px; }
+#social a { display: inline-grid; min-height: 44px; margin: 4px 8px 0; padding: 0 8px; border: 0; color: #006f73; font-size: 15px; text-decoration: underline; }
