@@ -88,6 +88,31 @@
   {
     "local": "styles/kit.css",
     "brand": "kit/kit.css",
-    "sha256": "d3af5e49781db56047450481cb8c1c8b17c124540e74e0eba29de787cca04fc8"
+    "sha256": "83fc991b7902b3513fa2d50fc5178f9dc1f4eea362f49d7955bd2ddfb8aa85c6"
+  },
+  {
+    "local": "assets/shapes/marker-pin.svg",
+    "brand": "assets/shapes/marker-pin.svg",
+    "sha256": "39b6bdb3cb9073605440661276d9de8ff4a157ec87ff43bd06f55da7e45b6ad9"
+  },
+  {
+    "local": "assets/shapes/arrow-left.svg",
+    "brand": "assets/shapes/arrow-left.svg",
+    "sha256": "20254d9cb71492de365e0e77f7e1dff754e767ad52cd955239ed93f097aab576"
+  },
+  {
+    "local": "assets/shapes/rings-cluster.svg",
+    "brand": "assets/shapes/rings-cluster.svg",
+    "sha256": "55891166c1d4fda6348127b530a1865d26a47de13a04ad889e3e6d3397931d3b"
+  },
+  {
+    "local": "assets/raster/grain-circle.webp",
+    "brand": "assets/raster/grain-circle.webp",
+    "sha256": "65f8815205e41e00ffbe2ff82eacba3415f46b7a41a3903fbdf7a51bc2d4574f"
+  },
+  {
+    "local": "assets/raster/starburst-rough.webp",
+    "brand": "assets/raster/starburst-rough.webp",
+    "sha256": "332b8d50db7de8fb3087f4a0677eecfde48278b990e25a67127a994e3b278547"
   }
 ]
