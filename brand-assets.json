@@ -81,14 +81,9 @@
     "sha256": "6983601546f1679ed34c2eff002c87162969a285e2dd92410416b6c47b33e983"
   },
   {
-    "local": "assets/shapes/hero-banner.svg",
-    "brand": "assets/shapes/hero-banner.svg",
-    "sha256": "1fdb39f105a4c43f515a4069282f3c60c37a7259b8975c09d7b4bc4abd36e87e"
-  },
-  {
     "local": "styles/kit.css",
     "brand": "kit/kit.css",
-    "sha256": "83fc991b7902b3513fa2d50fc5178f9dc1f4eea362f49d7955bd2ddfb8aa85c6"
+    "sha256": "050c5610321a99b136fbf345c4cd96e1c2fd627aa4c6eb025d01d6ba6aa50e37"
   },
   {
     "local": "assets/shapes/marker-pin.svg",
