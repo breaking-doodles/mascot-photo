@@ -52,15 +52,19 @@ function options() {
   press([...$("#labels").children], label());
   // 照片只縮一次，再分給每張縮圖，構圖多也不會卡。
   const base = document.createElement("canvas");
-  base.width = 120;
-  base.height = format.height / 9;
-  if (page === "result") base.getContext("2d").drawImage(original, ...crop(original.width, original.height, format.height), 0, 0, base.width, base.height);
+  // 畫面上約 54 px 寬，畫成 4 倍，高解析度手機才不會糊。
+  base.width = 216;
+  base.height = format.height / 5;
+  const baseCtx = base.getContext("2d");
+  baseCtx.imageSmoothingQuality = "high";
+  if (page === "result") baseCtx.drawImage(original, ...crop(original.width, original.height, format.height), 0, 0, base.width, base.height);
   for (const [i, { firstChild: thumb }] of [...$("#frames").children].entries()) {
-    thumb.width = 120;
-    thumb.height = format.height / 9;
+    thumb.width = base.width;
+    thumb.height = base.height;
     const small = thumb.getContext("2d");
+    small.imageSmoothingQuality = "high";
     small.drawImage(base, 0, 0);
-    small.scale(1 / 9, 1 / 9);
+    small.scale(1 / 5, 1 / 5);
     drawFrame(small, i, format, label(), tagged);
   }
 }
