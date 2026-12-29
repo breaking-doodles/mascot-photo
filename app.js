@@ -38,7 +38,6 @@ const picked = new Map(); // 兩種版型各自記住字標位置
 let revision = 0;
 let files, canShare;
 let ready = false;
-let multiple = false;
 
 function label() {
   return picked.get(format) ?? 0;
@@ -163,7 +162,7 @@ function show(next, message = "") {
   $("#social").hidden = $("#extras").hidden = next !== "result";
   $("#shoot").hidden = next !== "camera";
   $("#shoot").disabled = true;
-  $("#switch").hidden = next !== "camera" || !multiple;
+  $("#switch").hidden = true;
   $("#back span").textContent = next === "result" ? "重拍" : "返回";
   if (!again) status.textContent = message;
   if (next === "home") homeHint();
@@ -175,7 +174,7 @@ function interrupted() {
   show("home", "相機已中斷，請再開一次或從相簿選。");
 }
 
-async function start() {
+async function start(target = facing) {
   show("camera", "正在開啟相機…");
   const current = revision;
   const devices = navigator.mediaDevices;
@@ -184,17 +183,22 @@ async function start() {
     return;
   }
   try {
-    const mode = await lens.open(facing, interrupted);
+    const mode = await lens.open(target, interrupted);
     if (!mode || current !== revision) return;
+    const switching = target !== facing;
+    const unchanged = switching && mode === facing;
     facing = mode;
     ready = true;
     $("#shoot").disabled = false;
     if (document.activeElement === document.body) $("#shoot").focus();
-    status.textContent = "";
+    status.textContent = unchanged ? "這個瀏覽器切不到另一顆鏡頭，請用 Safari、Chrome 開啟。" : "";
+    if (switching || matchMedia("(pointer: coarse)").matches) {
+      $("#switch").hidden = false;
+      return;
+    }
     const list = await devices.enumerateDevices?.().catch(() => []) ?? [];
     if (current !== revision) return;
-    multiple = list.filter(device => device.kind === "videoinput").length > 1;
-    $("#switch").hidden = !multiple;
+    $("#switch").hidden = list.filter(device => device.kind === "videoinput").length < 2;
   } catch (error) {
     if (current !== revision) return;
     const reason = {
@@ -273,11 +277,8 @@ fileInput.onchange = async () => {
 };
 
 $("#album").onclick = () => fileInput.click();
-$("#open").onclick = start;
-$("#switch").onclick = () => {
-  facing = facing === "user" ? "environment" : "user";
-  start();
-};
+$("#open").onclick = () => start();
+$("#switch").onclick = () => start(facing === "user" ? "environment" : "user");
 $("#shoot").onclick = () => {
   if (!ready || !video.videoWidth) return;
   keepPhoto(original, video, facing === "user");
