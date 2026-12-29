@@ -1,5 +1,5 @@
 import { camera } from "./camera.js";
-import { drawFrame, crop, formats, styles, keepPhoto, loadArt } from "./frames.js";
+import { drawFrame, crop, formats, sizes, styles, keepPhoto, loadArt } from "./frames.js";
 
 const $ = selector => document.querySelector(selector);
 const video = $("video");
@@ -19,6 +19,7 @@ let page = "home";
 let facing = "user";
 let frame = 0;
 let tagged = false;
+let size = 1; // 預設「中」，太大容易擋到旁邊的人
 const picked = new Map(); // 兩種版型各自記住字標位置
 let revision = 0;
 let files;
@@ -35,6 +36,7 @@ function press(buttons, index) {
 
 function options() {
   press([...$("#frames").children], frame);
+  press([...$("#sizes").children], size);
   const names = format.labels.map(({ name }) => name);
   if ($("#labels").textContent !== names.join("")) {
     $("#labels").replaceChildren(...names.map((name, i) => {
@@ -52,9 +54,9 @@ function options() {
   press([...$("#labels").children], label());
   // 照片只縮一次，再分給每張縮圖，構圖多也不會卡。
   const base = document.createElement("canvas");
-  // 畫面上約 54 px 寬，畫成 4 倍，高解析度手機才不會糊。
-  base.width = 216;
-  base.height = format.height / 5;
+  // 照螢幕實際像素畫，不讓瀏覽器再放大或縮小，手機和電腦才都不會糊。
+  base.height = Math.round(($("#frames canvas").clientHeight || 72) * devicePixelRatio);
+  base.width = Math.round(base.height * 1080 / format.height);
   const baseCtx = base.getContext("2d");
   baseCtx.imageSmoothingQuality = "high";
   if (page === "result") baseCtx.drawImage(original, ...crop(original.width, original.height, format.height), 0, 0, base.width, base.height);
@@ -64,14 +66,14 @@ function options() {
     const small = thumb.getContext("2d");
     small.imageSmoothingQuality = "high";
     small.drawImage(base, 0, 0);
-    small.scale(1 / 5, 1 / 5);
-    drawFrame(small, i, format, label(), tagged);
+    small.scale(base.width / 1080, base.height / format.height);
+    drawFrame(small, i, format, label(), tagged, sizes[size].scale);
   }
 }
 
 function preview() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, format, label());
+  drawFrame(ctx, frame, format, label(), false, sizes[size].scale);
   options();
 }
 
@@ -94,7 +96,7 @@ function show(next, message = "") {
   video.hidden = next !== "camera";
   $("#home").hidden = next !== "home";
   $("#open").hidden = $("#album").hidden = next !== "home";
-  $("#bar").hidden = $("#studio").hidden = $("#frames").hidden = next === "home";
+  $("#bar").hidden = $("#studio").hidden = $("#frames").hidden = $("#size").hidden = next === "home";
   $("#social").hidden = $("#extras").hidden = next !== "result";
   $("#shoot").hidden = next !== "camera";
   $("#shoot").disabled = true;
@@ -144,7 +146,7 @@ function result() {
   const current = revision;
   const rect = crop(original.width, original.height, format.height);
   ctx.drawImage(original, ...rect, 0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, format, label(), tagged);
+  drawFrame(ctx, frame, format, label(), tagged, sizes[size].scale);
   options();
   canvas.toBlob(blob => {
     if (current !== revision) return;
@@ -248,6 +250,25 @@ $("#frames").append(...formats.post.frames.map((_, i) => {
   };
   return button;
 }));
+$("#sizes").append(...sizes.map(({ name }, i) => {
+  const button = document.createElement("button");
+  button.className = "kit-option";
+  button.textContent = name;
+  button.onclick = () => {
+    if (size === i) return;
+    size = i;
+    page === "result" ? result() : preview();
+  };
+  return button;
+}));
+// 轉向或縮放後，縮圖大小會變，要照新的像素重畫。
+let drawn = "";
+window.addEventListener("resize", () => {
+  if (page !== "camera" && page !== "result") return;
+  const now = $("#frames canvas").clientHeight + "@" + devicePixelRatio;
+  if (now !== drawn) options();
+  drawn = now;
+});
 $("#back").onclick = () => {
   original.width = 0;
   show("home");

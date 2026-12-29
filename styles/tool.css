@@ -7,7 +7,7 @@ p { margin: 0; }
   touch-action: manipulation;
 }
 main {
-  --chrome: 278px;
+  --chrome: 330px;
   --vh: 100vh;
   grid-template-columns: minmax(0, 1fr);
   display: grid;
@@ -102,7 +102,7 @@ small { font-size: 14px; }
 }
 
 [data-page="result"] {
-  --chrome: 372px;
+  --chrome: 422px;
   gap: 6px;
   background: var(--grain), linear-gradient(var(--pale-teal), white 20%);
 }
@@ -182,7 +182,7 @@ small { font-size: 14px; }
 }
 #frames [aria-pressed="true"] { border-color: var(--teal); }
 [data-page="result"] #frames [aria-pressed="true"] { border-color: var(--teal-ink); }
-#frames canvas { height: 72px; max-width: 100%; border-radius: 5px; background: color-mix(in srgb, var(--teal) 35%, white); }
+#frames canvas { height: 72px; max-width: 100%; border-radius: 5px; object-fit: cover; background: color-mix(in srgb, var(--teal) 35%, white); }
 #shoot {
   width: 72px;
   height: 72px;
@@ -193,7 +193,7 @@ small { font-size: 14px; }
 }
 #shoot:active { box-shadow: inset 0 0 0 10px var(--charcoal); }
 #shoot:disabled { background: var(--grey); cursor: wait; }
-#extras, #social { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+#size, #extras, #social { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 #tag { min-height: 44px; padding: 0 10px 0 8px; gap: 4px; font-size: 14px; }
 #tag svg { width: 20px; height: 20px; border: 2px solid; border-color: var(--charcoal); color: transparent; }
 #tag[aria-pressed="true"] svg { background: var(--charcoal); color: white; }
@@ -207,7 +207,7 @@ main:not(:is(.kit-stage,[data-page="result"])) .actions { display: none; }
 @media (min-width: 860px), (orientation: landscape) and (max-height: 520px) {
   main:not(.kit-stage) {
     grid-template-columns: min(49vw, (var(--vh) - 28px) * .75) minmax(0, 420px);
-    grid-template-rows: 1fr repeat(7, auto) 1fr;
+    grid-template-rows: 1fr repeat(8, auto) 1fr;
     justify-content: center;
     column-gap: 4vw;
     padding: 8px;
@@ -226,10 +226,11 @@ main:not(:is(.kit-stage,[data-page="result"])) .actions { display: none; }
   #bar { grid-row: 2; }
   main:not(.kit-stage) [role=status] { grid-row: 3; }
   #frames { grid-row: 4; }
-  #extras, #shoot { grid-row: 5; }
-  main:not(.kit-stage) .actions { grid-row: 6; }
-  #social { grid-row: 7; }
-  main:not(.kit-stage) small { grid-row: 8; }
+  #size { grid-row: 5; }
+  #extras, #shoot { grid-row: 6; }
+  main:not(.kit-stage) .actions { grid-row: 7; }
+  #social { grid-row: 8; }
+  main:not(.kit-stage) small { grid-row: 9; }
 
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -241,7 +242,7 @@ main:not(:is(.kit-stage,[data-page="result"])) .actions { display: none; }
   #frames canvas { height: 44px; }
   #frames { gap: clamp(4px, (100% + 16px - 7.5 * 44px) / 7, 12px); }
   #frames button { width: 44px; }
-  #extras { font-size: 14px; gap: 4px; }
+  #size, #extras { font-size: 14px; gap: 4px; }
   #extras #tag { padding-inline: 5px 7px; }
   #extras #tag svg { width: 16px; height: 16px; }
   .segments { gap: 2px; }
@@ -269,8 +270,13 @@ main:not(:is(.kit-stage,[data-page="result"])) .actions { display: none; }
 /* 視窗夠高才全部攤開，矮的筆電維持單列滑動，存檔不用捲動。 */
 @media (min-width: 860px) and (min-height: 700px) {
   #frames button { width: max(44px, (100% - 48px) / 7); }
-  #frames canvas { height: min(6vw, 54px); object-fit: contain; }
+  #frames canvas { height: min(6vw, 54px); }
   #frames { width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0; overflow: visible; }
+}
+/* 寬螢幕把右欄加寬，縮圖大一點才看得清楚。 */
+@media (min-width: 1200px) and (min-height: 700px) {
+  main:not(.kit-stage) { grid-template-columns: min(45vw, (var(--vh) - 28px) * .75) minmax(0, 520px); }
+  #frames canvas { height: 72px; }
 }
 
 @media print {
