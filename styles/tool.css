@@ -40,13 +40,18 @@ h1 {
 p { margin: 16px 0; }
 #studio {
   background: var(--charcoal);
-  width: min(100%, 42vh);
-  width: min(100%, max(210px, (100dvh - 292px) * .75));
-  aspect-ratio: 3/4;
+  --ratio: .75;
+  width: min(100%, max(220px, 100vh - 340px) * var(--ratio));
+  width: min(100%, max(220px, 100dvh - 340px) * var(--ratio));
+  aspect-ratio: var(--ratio);
   margin: 0 auto 12px;
 }
 #studio > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mirror { transform: scaleX(-1); }
+#formats:not([hidden]) { display: flex; margin: 0 auto 10px; max-width: 260px; }
+#formats button { min-height: 44px; border-radius: 14px 0 0 14px; }
+#formats button + button { border-radius: 0 14px 14px 0; margin-left: -2px; }
+#formats [aria-pressed="true"] { background: var(--charcoal); color: white; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 button, a {
   flex: 1 1 45%;

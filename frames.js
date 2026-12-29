@@ -22,20 +22,54 @@ export const frames = [
   ],
 ];
 
-export function crop(width, height) {
-  const w = Math.min(width, height * .75);
-  const h = w * 4 / 3;
+const storyFrames = [
+  [
+    ["ring", 160, 1380, 450, 0, false],
+    ["star", 930, 1170, 190, 0, false],
+    ["bezier", 175, 1388, 430, -12, false],
+    ["clip", 770, 1370, 660, 8, false],
+  ],
+  [
+    ["bezier", 81, 550, 310, 70, false],
+    ["star", 935, 365, 165, 0, false],
+    ["clip", 797, 1390, 680, -15, true],
+  ],
+  [
+    ["ring", 965, 685, 295, 0, false],
+    ["clip", 145, 336, 355, 178, false],
+    ["bezier", 866, 1405, 450, 14, true],
+  ],
+  [
+    ["star", 145, 1050, 184, 0, false],
+    ["bezier", 200, 1390, 460, 8, true],
+    ["clip", 1000, 660, 565, -90, false],
+  ],
+];
+
+export const formats = {
+  post: { height: 1440, frames, labelY: 1330 },
+  story: { height: 1920, frames: storyFrames, labelY: 1540, rounded: true },
+};
+
+export function crop(width, height, outputHeight = 1440) {
+  const w = Math.min(width, height * 1080 / outputHeight);
+  const h = w * outputHeight / 1080;
   return [(width - w) / 2, (height - h) / 2, w, h];
 }
 
-export function drawPhoto(ctx, source, mirror = false) {
-  const rect = crop(source.videoWidth || source.naturalWidth || source.width,
-                    source.videoHeight || source.naturalHeight || source.height);
+// 先留完整畫面，換版型才不會裁掉原本能看到的部分。
+export function keepPhoto(canvas, source, mirror = false) {
+  const width = source.videoWidth || source.naturalWidth || source.width;
+  const height = source.videoHeight || source.naturalHeight || source.height;
+  const scale = Math.min(1, 2560 / Math.max(width, height));
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext("2d");
   ctx.save();
   ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, 1080, 1440);
-  if (mirror) ctx.setTransform(-1, 0, 0, 1, 1080, 0);
-  ctx.drawImage(source, ...rect, 0, 0, 1080, 1440);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (mirror) ctx.setTransform(-1, 0, 0, 1, canvas.width, 0);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   ctx.restore();
 }
 
@@ -68,7 +102,7 @@ export async function loadArt() {
   await Promise.all([...loading, document.fonts.load(font, caption).catch(() => {})]);
 }
 
-export function drawFrame(ctx, index) {
+export function drawFrame(ctx, index, { frames, labelY, rounded } = formats.post) {
   for (const [key, x, y, width, angle, flip] of frames[index]) {
     const image = images[key];
     const height = width * ratios[key];
@@ -80,9 +114,15 @@ export function drawFrame(ctx, index) {
     ctx.restore();
   }
   ctx.fillStyle = "#f6f8f7";
-  ctx.fillRect(0, 1330, 1080, 110);
-  ctx.drawImage(images.logo, 293, 1349, 197, 197 * 151 / 413);
+  if (rounded) {
+    ctx.beginPath();
+    ctx.roundRect(245, labelY, 590, 110, 32);
+    ctx.fill();
+  } else {
+    ctx.fillRect(0, labelY, 1080, 110);
+  }
+  ctx.drawImage(images.logo, 293, labelY + 19, 197, 197 * 151 / 413);
   ctx.font = font;
   ctx.fillStyle = "#414141";
-  ctx.fillText(caption, 527, 1397);
+  ctx.fillText(caption, 527, labelY + 67);
 }

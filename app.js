@@ -1,5 +1,5 @@
 import { camera } from "./camera.js";
-import { drawFrame, drawPhoto, frames, loadArt } from "./frames.js";
+import { drawFrame, crop, formats, keepPhoto, loadArt } from "./frames.js";
 
 const $ = selector => document.querySelector(selector);
 const video = $("video");
@@ -7,8 +7,7 @@ const lens = camera(video);
 const canvas = $("canvas");
 const ctx = canvas.getContext("2d");
 const original = document.createElement("canvas");
-original.width = canvas.width;
-original.height = canvas.height;
+let format = formats.post;
 const status = $("[role=status]");
 const fileInput = $("input");
 const photo = $("#photo");
@@ -36,7 +35,7 @@ function show(next, message = "") {
   photo.hidden = save.hidden = share.hidden = true;
   video.hidden = next !== "camera";
   $("#home").hidden = next !== "home";
-  $("#studio").hidden = next === "home";
+  $("#formats").hidden = $("#studio").hidden = next === "home";
   $("#open").hidden = $("#album").hidden = next !== "home";
   $("#shoot").hidden = next !== "camera";
   $("#shoot").disabled = true;
@@ -45,7 +44,7 @@ function show(next, message = "") {
   $("#back").textContent = next === "result" ? "重拍" : "返回";
   status.textContent = message;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (next !== "home") drawFrame(ctx, frame);
+  if (next === "camera") drawFrame(ctx, frame, format);
 }
 
 function interrupted() {
@@ -85,9 +84,9 @@ async function start() {
 function result() {
   show("result", "正在準備照片…");
   const current = revision;
-  // 保留沒有貼圖的底片，換構圖時不必重新解碼。
-  ctx.drawImage(original, 0, 0);
-  drawFrame(ctx, frame);
+  const rect = crop(original.width, original.height, format.height);
+  ctx.drawImage(original, ...rect, 0, 0, canvas.width, canvas.height);
+  drawFrame(ctx, frame, format);
   canvas.toBlob(blob => {
     if (current !== revision) return;
     if (!blob) {
@@ -115,7 +114,7 @@ async function readPhoto(file) {
       image.src = url = URL.createObjectURL(file);
       await image.decode();
     }
-    drawPhoto(original.getContext("2d"), image);
+    keepPhoto(original, image);
   } finally {
     image?.close?.();
     if (url) URL.revokeObjectURL(url);
@@ -154,18 +153,31 @@ $("#switch").onclick = () => {
 };
 $("#shoot").onclick = () => {
   if (!ready || !video.videoWidth) return;
-  drawPhoto(original.getContext("2d"), video, facing === "user");
+  keepPhoto(original, video, facing === "user");
   result();
 };
+for (const button of document.querySelectorAll("#formats button")) {
+  button.onclick = () => {
+    if (format === formats[button.value]) return;
+    format = formats[button.value];
+    $('#formats [aria-pressed="true"]').setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-pressed", "true");
+    canvas.height = format.height;
+    $("#studio").style.setProperty("--ratio", canvas.width / format.height);
+    save.download = "breaking-doodles-" + button.value + ".jpg";
+    if (page === "result") return result();
+    drawFrame(ctx, frame, format);
+  };
+}
 $("#frame").onclick = () => {
-  frame = (frame + 1) % frames.length;
+  frame = (frame + 1) % format.frames.length;
   if (page === "result") return result();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame);
-  status.textContent = "構圖 " + (frame + 1) + " / " + frames.length;
+  drawFrame(ctx, frame, format);
+  status.textContent = "構圖 " + (frame + 1) + " / " + format.frames.length;
 };
 $("#back").onclick = () => {
-  original.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  original.width = 0;
   show("home");
   $("#open").focus();
 };
