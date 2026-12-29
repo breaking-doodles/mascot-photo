@@ -80,9 +80,9 @@ export const frames = [
     ["clip", 420, 1140, 740, -6, true],
   ],
   // 只有跑步小人 Logo
-  [["mark", 865, 1140, 330, 0, false]],
+  [["mark", 860, 1125, 380, 0, false]],
   // 只有英文塗鴉 Logo
-  [["lockup", 330, 1135, 560, 0, false]],
+  [["lockup", 350, 1125, 644, 0, false]],
 ];
 
 const storyFrames = [
@@ -167,9 +167,9 @@ const storyFrames = [
     ["clip", 420, 1400, 740, -6, true],
   ],
   // 只有跑步小人 Logo
-  [["mark", 865, 1350, 330, 0, false]],
+  [["mark", 860, 1345, 380, 0, false]],
   // 只有英文塗鴉 Logo
-  [["lockup", 330, 1340, 560, 0, false]],
+  [["lockup", 350, 1345, 644, 0, false]],
 ];
 
 // 每種構圖的名稱，和（選填）墊在吉祥物下面的底圖；貼文和限動共用。
@@ -288,10 +288,9 @@ export function keepPhoto(canvas, source, mirror = false) {
   ctx.restore();
 }
 
-export const ratios = { clip: 124/277, bezier: 149/171, star: 190/178, ring: 1, beaded: 1, cross: 1, arrow: 1, bubble: 64/260, mark: .974, lockup: .602 };
-// Logo 墊霧白底板才看得清楚；清單裡的寬度含底板，這裡是 Logo 佔底板寬度的比例（四周留白）。
+export const ratios = { clip: 124/277, bezier: 149/171, star: 190/178, ring: 1, beaded: 1, cross: 1, arrow: 1, bubble: 64/260, mark: .964, lockup: .573 };
+// 這兩個 Logo 去背做成貼紙：沿外形留一圈白邊，寬度含白邊。
 const logoRatios = { mark: 273/284, lockup: 334/603 };
-const plates = { mark: .675, lockup: .893 };
 const paths = {
   bezier: "mascots/bezier-sticker",
   clip: "mascots/clipdrop-sticker",
@@ -321,11 +320,56 @@ function loadImage(src) {
   });
 }
 
+// 沿外形往外長一圈白邊，再把裡面的空隙補白，灰色細線在花的背景上才看得清楚。
+function sticker(image, ratio, width) {
+  const scale = 2, edge = 14 * scale;
+  const w = width * scale - edge * 2, h = w * ratio;
+  const canvas = document.createElement("canvas");
+  canvas.width = w + edge * 2;
+  canvas.height = Math.round(h + edge * 2);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  for (let i = 0; i < 48; i++) {
+    const angle = i * Math.PI / 24;
+    ctx.drawImage(image, edge + Math.cos(angle) * (edge - 2), edge + Math.sin(angle) * (edge - 2), w, h);
+  }
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // 從四邊往內找真正的外面，找不到的透明點就是被包住的空隙。
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { data, width: cols, height: rows } = pixels;
+  const outside = new Uint8Array(cols * rows);
+  const queue = [];
+  const visit = at => {
+    if (outside[at] || data[at * 4 + 3] > 127) return;
+    outside[at] = 1;
+    queue.push(at);
+  };
+  for (let x = 0; x < cols; x++) { visit(x); visit((rows - 1) * cols + x); }
+  for (let y = 0; y < rows; y++) { visit(y * cols); visit(y * cols + cols - 1); }
+  while (queue.length) {
+    const at = queue.pop(), x = at % cols;
+    if (x) visit(at - 1);
+    if (x < cols - 1) visit(at + 1);
+    if (at >= cols) visit(at - cols);
+    if (at < cols * (rows - 1)) visit(at + cols);
+  }
+  for (let at = 0; at < outside.length; at++) {
+    if (!outside[at] && data[at * 4 + 3] < 128) data.fill(255, at * 4, at * 4 + 4);
+  }
+  ctx.putImageData(pixels, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(image, edge, edge, w, h);
+  return canvas;
+}
+
 export async function loadArt() {
   const loading = Object.entries(paths).map(async ([key, path]) => {
     images[key] = await loadImage("assets/" + path + ".svg");
   });
   await Promise.all([...loading, document.fonts.load(font, caption + account + "亂入!").catch(() => {})]);
+  images.mark = sticker(images.mark, logoRatios.mark, 380);
+  images.lockup = sticker(images.lockup, logoRatios.lockup, 644);
 }
 
 export function drawFrame(ctx, index, { frames, labels, rounded, accountY, height: outputHeight } = formats.post, label = 0, tagged = false) {
@@ -339,17 +383,7 @@ export function drawFrame(ctx, index, { frames, labels, rounded, accountY, heigh
     ctx.translate(x, y);
     ctx.rotate(angle * Math.PI / 180);
     ctx.scale(flip ? -1 : 1, 1);
-    if (plates[key]) {
-      ctx.fillStyle = "#f6f8f7";
-      ctx.beginPath();
-      ctx.roundRect(-width / 2, -height / 2, width, height, 36);
-      ctx.fill();
-      const w = width * plates[key];
-      const h = w * logoRatios[key];
-      ctx.drawImage(image, -w / 2, -h / 2, w, h);
-    } else {
-      ctx.drawImage(image, -width / 2, -height / 2, width, height);
-    }
+    ctx.drawImage(image, -width / 2, -height / 2, width, height);
     if (key === "bubble") {
       // 對話框本體在圖的上半，字要對齊本體而不是尾巴。
       ctx.font = font.replace("32px", "64px");
