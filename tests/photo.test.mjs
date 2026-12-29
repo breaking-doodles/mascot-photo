@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anchor, crop, formats, ratios, sizes, styles, keepPhoto } from "../frames.js";
+import { accountPosition, artPosition, anchor, crop, formats, ratios, sizes, styles, keepPhoto } from "../frames.js";
 import { camera } from "../camera.js";
 
 test("橫幅、直幅與原比例都置中裁切", () => {
@@ -56,6 +56,61 @@ for (const [type, top, bottom] of [["post", .18, .62], ["story", .22, .60]]) {
       }
     }
   });
+}
+
+for (const format of Object.values(formats)) {
+  const story = format === formats.story;
+  const faceTop = format.height * (story ? .22 : .18);
+  const faceBottom = format.height * (story ? .60 : .62);
+  function safe(x, y, width, height) {
+    assert.ok(x >= 0 && x + width <= 1080);
+    assert.ok(y >= format.top && y + height <= (story ? 1670 : 1440));
+    assert.ok(x + width <= 270 || x >= 810 || y + height <= faceTop || y >= faceBottom);
+  }
+
+  for (const [i, { name, corner: initial }] of styles.entries()) {
+    if (!initial) continue;
+    const item = format.frames[i][0];
+    const [key, x, y, width] = item;
+    test(name + " " + format.height + " 各位置、大小與字標都避開臉部和介面", () => {
+      assert.equal(initial, key === "mark" ? "br" : "bl");
+      for (const { y: labelY } of format.labels) for (const corner of ["tl", "tr", "bl", "br"]) {
+        const widths = [];
+        for (const { scale } of sizes) {
+          const logo = artPosition(item, format, scale, corner, labelY);
+          const left = logo.x - logo.width / 2, top = logo.y - logo.height / 2;
+          safe(left, top, logo.width, logo.height);
+          widths.push(logo.width);
+          if (corner.startsWith("b")) {
+            const [ax, ay] = anchor(x, y, format);
+            const originalX = ax + (x - ax) * scale;
+            assert.equal(logo.x, corner === initial ? originalX : 1080 - originalX);
+            assert.equal(logo.y, ay + (y - ay) * scale);
+            assert.equal(logo.width, width * scale);
+          } else {
+            const margin = corner === "tl" ? left : 1080 - left - logo.width;
+            assert.ok(Math.abs(margin - 24) < 1e-9);
+            assert.equal(top, story ? (labelY === 260 ? 382 : 260) : 24);
+            const large = key === "mark" || labelY === 260 ? 246 : story ? 162.4 / ratios.lockup : 400;
+            assert.ok(Math.abs(logo.width - large * scale) < 1e-9);
+          }
+          if (labelY !== null) continue;
+          for (const pos of ["tl", "tc", "tr", "bl", "bc", "br"]) {
+            const tag = accountPosition(format, pos, 144, corner, logo);
+            safe(tag.x, tag.y, tag.width, tag.height);
+            assert.equal(tag.x, { l: 60, c: 436, r: 812 }[pos[1]]);
+            assert.ok(tag.x + tag.width <= left || tag.x >= left + logo.width ||
+              tag.y + tag.height <= top || tag.y >= top + logo.height);
+            const same = pos === corner && pos.startsWith("t");
+            assert.equal(tag.y, same ? logo.y + logo.height / 2 + 12 :
+              pos.startsWith("b") ? format.accountY : story ? 260 : 60);
+            if (pos === "bc") assert.deepEqual(tag, accountPosition(format, undefined, 144));
+          }
+        }
+        assert.equal(new Set(widths).size, 3);
+      }
+    });
+  }
 }
 
 test("切換和關閉後才取得的串流也會停止", async t => {
