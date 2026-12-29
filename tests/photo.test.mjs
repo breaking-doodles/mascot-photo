@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { storyLabels, crop, formats, ratios, keepPhoto } from "../frames.js";
+import { crop, formats, ratios, keepPhoto } from "../frames.js";
 import { camera } from "../camera.js";
 
 test("橫幅、直幅與原比例都置中裁切", () => {
@@ -32,8 +32,8 @@ test("兩種版型至少四組，素材一一對應", () => {
 
 for (const [type, top, bottom] of [["post", .18, .62], ["story", .22, .60]]) {
   test(type + " 兩隻吉祥物都在，旋轉後仍避開臉部並留在安全區", () => {
-    const { frames, height: outputHeight, labelY } = formats[type];
-    if (type === "story") assert.ok(labelY >= 1152 && labelY + 110 <= 1670);
+    const { frames, height: outputHeight, labels } = formats[type];
+    if (type === "story") assert.ok(labels[0].y >= 1152 && labels[0].y + 110 <= 1670);
     for (const frame of frames) {
       for (const mascot of ["clip", "bezier"]) assert.ok(frame.some(([name]) => name === mascot));
       for (const [name, x, y, width, angle] of frame) {
@@ -83,7 +83,9 @@ test("切換和關閉後才取得的串流也會停止", async t => {
   assert.equal(video.srcObject, null);
 });
 
-test("限動字標可放上方、下方或關閉，且避開 IG 介面和臉", () => {
+test("字標都能關閉，限動可放上方或下方，且避開 IG 介面和臉", () => {
+  const storyLabels = formats.story.labels;
+  assert.deepEqual(formats.post.labels.map(({ name }) => name), ["下方", "關閉"]);
   assert.deepEqual(storyLabels.map(({ name }) => name), ["下方", "上方", "關閉"]);
   for (const { y } of storyLabels.filter(({ y }) => y !== null)) {
     assert.ok(y >= 250 && y + 110 <= 1670);
