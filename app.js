@@ -29,33 +29,69 @@ function label() {
   return picked.get(format) ?? 0;
 }
 
-function showLabel() {
-  $("#label").textContent = "字標：" + format.labels[label()].name;
+function press(buttons, index) {
+  buttons.forEach((button, i) => button.setAttribute("aria-pressed", i === index));
+}
+
+function options() {
+  press([...$("#frames").children], frame);
+  const names = format.labels.map(({ name }) => name);
+  if ($("#labels").textContent !== names.join("")) {
+    $("#labels").replaceChildren(...names.map((name, i) => {
+      const button = document.createElement("button");
+      button.textContent = name;
+      button.onclick = () => {
+        if (label() === i) return;
+        picked.set(format, i);
+        result();
+      };
+      return button;
+    }));
+  }
+  press([...$("#labels").children], label());
+  for (const [i, { firstChild: thumb }] of [...$("#frames").children].entries()) {
+    thumb.width = 120;
+    thumb.height = format.height / 9;
+    const small = thumb.getContext("2d");
+    small.scale(1 / 9, 1 / 9);
+    if (page === "result") small.drawImage(original, ...crop(original.width, original.height, format.height), 0, 0, 1080, format.height);
+    drawFrame(small, i, format, label(), tagged);
+  }
+}
+
+function preview() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawFrame(ctx, frame, format, label());
+  options();
 }
 
 function show(next, message = "") {
+  // 只是換選項時保留按鈕，畫面才不會跳動。
+  const again = next === "result" && page === "result";
   revision++;
   page = next;
+  $("main").dataset.page = next;
   lens.close();
   ready = false;
   if (save.href) URL.revokeObjectURL(save.href);
   save.removeAttribute("href");
   files = null;
+  share.disabled = true;
   photo.removeAttribute("src");
-  photo.hidden = save.hidden = share.hidden = true;
+  photo.hidden = true;
+  if (!again) save.hidden = share.hidden = true;
   video.hidden = next !== "camera";
   $("#home").hidden = next !== "home";
-  $("#social").hidden = $("#tag").hidden = next !== "result";
-  $("#formats").hidden = $("#studio").hidden = next === "home";
   $("#open").hidden = $("#album").hidden = next !== "home";
+  $("#bar").hidden = $("#studio").hidden = $("#frames").hidden = next === "home";
+  $("#social").hidden = $("#extras").hidden = next !== "result";
   $("#shoot").hidden = next !== "camera";
   $("#shoot").disabled = true;
   $("#switch").hidden = next !== "camera" || !multiple;
-  $("#back").hidden = $("#frame").hidden = $("#label").hidden = next === "home";
-  $("#back").textContent = next === "result" ? "重拍" : "返回";
-  status.textContent = message;
+  $("#back span").textContent = next === "result" ? "重拍" : "返回";
+  if (!again) status.textContent = message;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (next === "camera") drawFrame(ctx, frame, format, label());
+  if (next === "camera") preview();
 }
 
 function interrupted() {
@@ -98,10 +134,11 @@ function result() {
   const rect = crop(original.width, original.height, format.height);
   ctx.drawImage(original, ...rect, 0, 0, canvas.width, canvas.height);
   drawFrame(ctx, frame, format, label(), tagged);
+  options();
   canvas.toBlob(blob => {
     if (current !== revision) return;
     if (!blob) {
-      status.textContent = "無法存檔，請換構圖再試一次。";
+      status.textContent = "無法存檔，請換個構圖再試一次。";
       return;
     }
     photo.src = save.href = URL.createObjectURL(blob);
@@ -109,9 +146,10 @@ function result() {
     save.hidden = inApp;
     status.textContent = inApp ? "請長按照片儲存。" : "也可以長按照片儲存。";
     files = [new File([blob], save.download, { type: blob.type })];
+    share.disabled = false;
     share.hidden = !(navigator.share && navigator.canShare?.({ files }));
     // 原本按的按鈕已經藏起來，把焦點帶到下一步。
-    if (document.activeElement === document.body) (save.hidden ? $("#back") : save).focus();
+    if (document.activeElement === document.body) (save.hidden ? $("#back") : save).focus({ preventScroll: true });
   }, "image/jpeg", .92);
 }
 
@@ -171,35 +209,30 @@ for (const button of document.querySelectorAll("#formats button")) {
   button.onclick = () => {
     if (format === formats[button.value]) return;
     format = formats[button.value];
-    $('#formats [aria-pressed="true"]').setAttribute("aria-pressed", "false");
-    button.setAttribute("aria-pressed", "true");
+    press([...$("#formats").children], Object.values(formats).indexOf(format));
     canvas.height = format.height;
-    showLabel();
     $("#studio").style.setProperty("--ratio", canvas.width / format.height);
     save.download = "breaking-doodles-" + button.value + ".jpg";
     if (page === "result") return result();
-    drawFrame(ctx, frame, format, label());
+    preview();
   };
 }
-$("#label").onclick = () => {
-  picked.set(format, (label() + 1) % format.labels.length);
-  showLabel();
-  if (page === "result") return result();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, format, label());
-};
 $("#tag").onclick = () => {
   tagged = !tagged;
   $("#tag").setAttribute("aria-pressed", tagged);
   result();
 };
-$("#frame").onclick = () => {
-  frame = (frame + 1) % format.frames.length;
-  if (page === "result") return result();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, format, label());
-  status.textContent = "構圖 " + (frame + 1) + " / " + format.frames.length;
-};
+$("#frames").append(...formats.post.frames.map((_, i) => {
+  const button = document.createElement("button");
+  button.append(document.createElement("canvas"));
+  button.setAttribute("aria-label", "構圖 " + (i + 1));
+  button.onclick = () => {
+    if (frame === i) return;
+    frame = i;
+    page === "result" ? result() : preview();
+  };
+  return button;
+}));
 $("#back").onclick = () => {
   original.width = 0;
   show("home");
