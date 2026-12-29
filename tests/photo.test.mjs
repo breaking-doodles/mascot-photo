@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crop, formats, ratios, styles, keepPhoto } from "../frames.js";
+import { anchor, crop, formats, ratios, sizes, styles, keepPhoto } from "../frames.js";
 import { camera } from "../camera.js";
 
 test("橫幅、直幅與原比例都置中裁切", () => {
@@ -41,7 +41,9 @@ for (const [type, top, bottom] of [["post", .18, .62], ["story", .22, .60]]) {
     for (const [i, frame] of frames.entries()) {
       const stars = [...new Set(frame.map(([name]) => name).filter(name => ["bezier", "clip", "mark", "lockup"].includes(name)))].sort();
       assert.deepEqual(stars, solo[styles[i].name] ? [solo[styles[i].name]] : ["bezier", "clip"]);
-      for (const [name, x, y, width, angle] of frame) {
+      for (const { scale } of sizes) for (const [name, x0, y0, width0, angle] of frame) {
+        const [ax, ay] = anchor(x0, y0, formats[type]);
+        const x = ax + (x0 - ax) * scale, y = ay + (y0 - ay) * scale, width = width0 * scale;
         const radians = angle * Math.PI / 180;
         const c = Math.abs(Math.cos(radians));
         const s = Math.abs(Math.sin(radians));

@@ -193,27 +193,29 @@ export const styles = [
 const teal = "#40c2c2";
 
 // 青色粗框，裡面一圈白線，像拍貼機的相框。
-function border(ctx, height) {
+function border(ctx, { height }, size) {
+  const edge = 44 * size;
+  const inner = [edge, edge, 1080 - edge * 2, height - edge * 2, 56];
   ctx.fillStyle = teal;
   ctx.beginPath();
   ctx.rect(0, 0, 1080, height);
-  ctx.roundRect(44, 44, 992, height - 88, 56);
+  ctx.roundRect(...inner);
   ctx.fill("evenodd");
   ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 10;
+  ctx.lineWidth = 10 * size;
   ctx.beginPath();
-  ctx.roundRect(44, 44, 992, height - 88, 56);
+  ctx.roundRect(...inner);
   ctx.stroke();
 }
 
 // 晶格網點：從上下兩端往中間變小，中央的臉不蓋到。形狀同 assets/shapes/halftone.svg。
-function halftone(ctx, height) {
+function halftone(ctx, { height }, size) {
   const step = 40;
   ctx.fillStyle = teal;
   ctx.beginPath();
   for (let y = step / 2; y < height; y += step) {
-    const top = 1 - y / (height * .18);
-    const bottom = (y - height * .62) / (height * .3);
+    const top = 1 - y / (height * .18 * size);
+    const bottom = (y - height * (1 - .38 * size)) / (height * .3 * size);
     const r = Math.min(1, Math.max(top, bottom)) * 30;
     if (r < 3) continue;
     for (let x = step / 2; x < 1080; x += step) {
@@ -229,17 +231,17 @@ function halftone(ctx, height) {
 }
 
 // 下方鋸齒青色塊加英文塗鴉，吉祥物站在前面。
-function poster(ctx, height) {
-  const top = height === 1920 ? 1215 : 985;
+function poster(ctx, { height, bottom, posterTop }, size) {
+  const top = bottom - (bottom - posterTop) * size;
   const edge = offset => {
     ctx.beginPath();
     ctx.moveTo(0, height);
-    for (let i = 0; i <= 12; i++) ctx.lineTo(i * 90, top + offset + (i % 2 ? 0 : 62));
+    for (let i = 0; i <= 12; i++) ctx.lineTo(i * 90, top + offset + (i % 2 ? 0 : 62 * size));
     ctx.lineTo(1080, height);
     ctx.fill();
   };
   ctx.fillStyle = "#fff";
-  edge(-16);
+  edge(-16 * size);
   ctx.fillStyle = teal;
   edge(0);
   ctx.save();
@@ -253,11 +255,11 @@ function poster(ctx, height) {
 // 限動的上方和下方都在 IG 介面不會蓋到的範圍內。
 export const formats = {
   post: {
-    height: 1440, frames, accountY: 1340,
+    height: 1440, frames, accountY: 1340, top: 0, bottom: 1330, posterTop: 985,
     labels: [{ name: "下方", y: 1330 }, { name: "關閉", y: null }],
   },
   story: {
-    height: 1920, frames: storyFrames, accountY: 1560, rounded: true,
+    height: 1920, frames: storyFrames, accountY: 1560, rounded: true, top: 250, bottom: 1540, posterTop: 1215,
     labels: [
       { name: "下方", y: 1540 },
       { name: "上方", y: 260, shift: [0, 0, 110, 0] }, // 第三組左上角有吉祥物，往右讓開
@@ -265,6 +267,16 @@ export const formats = {
     ],
   },
 };
+
+// 圖案大小：原本的位置是「大」，縮小時往最近的邊或角落收，把中間讓給人。
+export const sizes = [{ name: "小", scale: .5 }, { name: "中", scale: .75 }, { name: "大", scale: 1 }];
+
+export function anchor(x, y, { height, top, bottom }) {
+  return [
+    x < 400 ? 0 : x > 680 ? 1080 : 540,
+    y < height * .3 ? top : y > height * .55 ? bottom : y,
+  ];
+}
 
 export function crop(width, height, outputHeight = 1440) {
   const w = Math.min(width, height * 1080 / outputHeight);
@@ -372,15 +384,18 @@ export async function loadArt() {
   images.lockup = sticker(images.lockup, logoRatios.lockup, 644);
 }
 
-export function drawFrame(ctx, index, { frames, labels, rounded, accountY, height: outputHeight } = formats.post, label = 0, tagged = false) {
+export function drawFrame(ctx, index, format = formats.post, label = 0, tagged = false, size = 1) {
+  const { frames, labels, rounded, accountY } = format;
   const { y: labelY, shift } = labels[label];
   const { paint, text } = styles[index];
-  paint?.(ctx, outputHeight);
+  paint?.(ctx, format, size);
   for (const [key, x, y, width, angle, flip] of frames[index]) {
     const image = images[key];
     const height = width * ratios[key];
+    const [ax, ay] = anchor(x, y, format);
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(ax + (x - ax) * size, ay + (y - ay) * size);
+    ctx.scale(size, size);
     ctx.rotate(angle * Math.PI / 180);
     ctx.scale(flip ? -1 : 1, 1);
     ctx.drawImage(image, -width / 2, -height / 2, width, height);
