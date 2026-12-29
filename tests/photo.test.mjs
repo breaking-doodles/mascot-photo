@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crop, formats, ratios, keepPhoto } from "../frames.js";
+import { storyLabels, crop, formats, ratios, keepPhoto } from "../frames.js";
 import { camera } from "../camera.js";
 
 test("橫幅、直幅與原比例都置中裁切", () => {
@@ -81,4 +81,12 @@ test("切換和關閉後才取得的串流也會停止", async t => {
   await last;
   assert.deepEqual(stopped, [1, 2, 3]);
   assert.equal(video.srcObject, null);
+});
+
+test("限動字標可放上方、下方或關閉，且避開 IG 介面和臉", () => {
+  assert.deepEqual(storyLabels.map(({ name }) => name), ["下方", "上方", "關閉"]);
+  for (const { y } of storyLabels.filter(({ y }) => y !== null)) {
+    assert.ok(y >= 250 && y + 110 <= 1670);
+    assert.ok(y + 110 <= 1920 * .22 || y >= 1920 * .6);
+  }
 });

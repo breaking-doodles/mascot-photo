@@ -51,6 +51,13 @@ export const formats = {
   story: { height: 1920, frames: storyFrames, labelY: 1540, rounded: true },
 };
 
+// 只給限動用。上方和下方都在 IG 介面不會蓋到的範圍內。
+export const storyLabels = [
+  { name: "下方", y: 1540 },
+  { name: "上方", y: 260, shift: [0, 0, 110, 0] }, // 第三組左上角有吉祥物，往右讓開
+  { name: "關閉", y: null },
+];
+
 export function crop(width, height, outputHeight = 1440) {
   const w = Math.min(width, height * 1080 / outputHeight);
   const h = w * outputHeight / 1080;
@@ -103,7 +110,7 @@ export async function loadArt() {
   await Promise.all([...loading, document.fonts.load(font, caption + account).catch(() => {})]);
 }
 
-export function drawFrame(ctx, index, { frames, labelY, rounded } = formats.post, tagged = false) {
+export function drawFrame(ctx, index, { frames, labelY, rounded, shift } = formats.post, tagged = false) {
   for (const [key, x, y, width, angle, flip] of frames[index]) {
     const image = images[key];
     const height = width * ratios[key];
@@ -114,20 +121,36 @@ export function drawFrame(ctx, index, { frames, labelY, rounded } = formats.post
     ctx.drawImage(image, -width / 2, -height / 2, width, height);
     ctx.restore();
   }
+  ctx.font = font;
+  if (labelY === null) {
+    if (tagged) drawAccount(ctx);
+    return;
+  }
+  const left = shift?.[index] ?? 0;
   ctx.fillStyle = "#f6f8f7";
   if (rounded) {
     ctx.beginPath();
-    ctx.roundRect(245, labelY, 590, 110, 32);
+    ctx.roundRect(245 + left, labelY, 590, 110, 32);
     ctx.fill();
   } else {
     ctx.fillRect(0, labelY, 1080, 110);
   }
-  ctx.drawImage(images.logo, 293, labelY + 19, 197, 197 * 151 / 413);
-  ctx.font = font;
+  ctx.drawImage(images.logo, 293 + left, labelY + 19, 197, 197 * 151 / 413);
   ctx.fillStyle = "#414141";
-  ctx.fillText(caption, 527, labelY + (tagged ? 48 : 67));
+  ctx.fillText(caption, 527 + left, labelY + (tagged ? 48 : 67));
   if (tagged) {
     ctx.fillStyle = "#006f73";
-    ctx.fillText(account, 527, labelY + 89);
+    ctx.fillText(account, 527 + left, labelY + 89);
   }
+}
+
+// 關掉字標但仍要標記帳號時，只留一塊剛好放得下帳號的底板。
+function drawAccount(ctx) {
+  const width = ctx.measureText(account).width;
+  ctx.fillStyle = "#f6f8f7";
+  ctx.beginPath();
+  ctx.roundRect(540 - width / 2 - 32, 1560, width + 64, 72, 24);
+  ctx.fill();
+  ctx.fillStyle = "#006f73";
+  ctx.fillText(account, 540 - width / 2, 1607);
 }
