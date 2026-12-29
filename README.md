@@ -1,26 +1,110 @@
-# 亂入中吉祥物合照
+<p align="center">
+  <img src="assets/logo/logo-mark.svg" alt="亂入中 Breaking Doodles" width="84" />
+</p>
 
-讓 Bezier 和 Clipdrop 亂入你的照片。
+<h1 align="center">亂入中 Breaking Doodles｜吉祥物合照</h1>
 
-網址：https://breaking-doodles.github.io/mascot-photo/
+<p align="center">
+  給展覽觀眾用手機開，讓 Bezier 和 Clipdrop 亂入照片。<br />
+  <strong>照片只留在手機裡，不會上傳。</strong>
+</p>
 
-## 怎麼用
+<p align="center">
+  <img alt="No upload" src="https://img.shields.io/badge/Photos-stay_on_device-40c2c2?style=flat-square" />
+  <img alt="Vanilla JS" src="https://img.shields.io/badge/Frontend-ES_Modules-40c2c2?style=flat-square&logo=javascript&logoColor=white" />
+  <img alt="No build" src="https://img.shields.io/badge/Build-not_needed-e35097?style=flat-square" />
+  <img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub_Pages-auto_deploy-2088FF?style=flat-square&logo=githubactions&logoColor=white" />
+</p>
 
-按「開相機」並允許使用鏡頭，或按「從相簿選」。前鏡頭會像照鏡子一樣，照片置中裁成直式 3:4。拍照前後都能按「換構圖」。按「重拍」可回首頁重新拍照或選圖。
+<p align="center">
+  <a href="https://breaking-doodles.github.io/mascot-photo/"><strong>開啟吉祥物合照</strong></a>　·　
+  <a href="#能做什麼">能做什麼</a>　·　
+  <a href="#快速開始">快速開始</a>　·　
+  <a href="#專案結構">專案結構</a>　·　
+  <a href="#維護">維護</a>
+</p>
 
-按「存照片」下載 1080 × 1440 的 JPEG（品質 0.92），手機也能長按成品儲存。支援檔案分享的裝置會顯示「分享」。網頁只在裝置上處理照片，不會上傳。若 LINE 或 Facebook 裡無法開相機，可改用 Safari、Chrome 或從相簿選。
+| 首頁 | 構圖一 | 構圖二 |
+|:---:|:---:|:---:|
+| <img src="docs/images/home.jpg" alt="首頁" width="240" /> | <img src="docs/images/frame-1.jpg" alt="構圖一" width="240" /> | <img src="docs/images/frame-2.jpg" alt="構圖二" width="240" /> |
 
-## 本機預覽與檢查
+<p align="center"><sub>照片為示意圖</sub></p>
 
-使用 Node.js 20 以上，不用安裝套件或建置。
+---
 
-- 執行 `npm start`，開啟 http://127.0.0.1:4189/mascot-photo/ ，用 Ctrl+C 結束。手機實機測試請用 HTTPS 網址。
-- 執行 `npm test` 檢查裁切、構圖、鏡頭切換、站內資源及分享標籤。
-- 在主工作目錄執行 `npm run brand:check` 核對素材。在 `.worktrees/app` 請用 `node ../../../doodle-brand/tools/brand-check.mjs`。
+## 能做什麼
 
-## 怎麼改
+| | 功能 | 說明 |
+|---|---|---|
+| 📷 | **現場拍照** | 吉祥物即時疊在畫面上，可以切換前後鏡頭 |
+| 🖼️ | **從相簿選** | 自動裁成直式 3:4 |
+| 🔀 | **四種構圖** | 拍照前後都能換，圖案避開中央的臉 |
+| 💾 | **存照片** | 1080 × 1440 的 JPEG，也能長按儲存 |
+| 📤 | **分享** | 手機支援分享檔案時才會出現 |
 
-- 文案和版面在 `index.html`、`styles/tool.css`，色票在 `styles/tokens.css`。
-- `frames.js` 的 frames 每款是一組貼圖，依序由底往上畫。每筆填「素材名、中心 x、中心 y、寬度、順時針角度、是否水平翻轉」。以左上角為原點，單位為成品像素。請避開中央臉部區域（水平 25% 到 75%、垂直 18% 到 62%）。新增素材時同步設定 paths、ratios（高除以寬）和 brand-assets.json。品牌 SVG 從 doodle-brand 複製，請勿直接編輯。
-- `camera.js` 管鏡頭串流，`app.js` 管畫面切換、讀圖、輸出與分享。
-- 本機字型 Sarasa Mono TC 和 GenSekiGothic TW 的 OFL 1.1 授權檔放在 `fonts/`。
+> [!IMPORTANT]
+> LINE、Facebook、Instagram 的內建瀏覽器不能下載，請長按照片儲存。無法開相機時，改用 Safari、Chrome 或從相簿選。
+
+## 運作方式
+
+```mermaid
+flowchart LR
+  A[開相機] --> C[疊上吉祥物]
+  B[從相簿選] --> C
+  C --> D[換構圖]
+  D --> E[存在手機]
+  D --> F[分享]
+```
+
+照片全程在手機的瀏覽器裡處理。頁面的安全設定（CSP `connect-src 'none'`）也禁止程式把資料傳出去。
+
+---
+
+## 快速開始
+
+線上版直接開 https://breaking-doodles.github.io/mascot-photo/ 。要在自己電腦上改，需要 **Node.js 20 以上**，不用安裝套件。
+
+```powershell
+npm start    # 本機預覽，開啟 http://127.0.0.1:4189/mascot-photo/
+npm test     # 執行檢查
+```
+
+---
+
+## 專案結構
+
+有 ★ 的是最常改的檔案。
+
+```text
+mascot-photo/
+├── frames.js            # ★ 構圖清單、裁切與繪圖
+├── camera.js            # 開關與切換鏡頭
+├── app.js               # 畫面切換、存檔與分享
+├── index.html           # 頁面，含連結分享用的 meta 標籤
+├── 404.html             # 找不到頁面
+├── styles/              # 樣式；色票在 tokens.css，字體在 fonts.css
+├── assets/              # 從 doodle-brand 複製的素材，不要直接改
+├── fonts/               # 字型與授權
+├── tests/               # 自動檢查
+├── tools/preview.mjs    # 本機預覽
+└── docs/SPEC.md         # 規格
+```
+
+**加新構圖**：在 `frames.js` 的 `frames` 加一組。每筆是「素材、中心 x、中心 y、寬度、角度、是否翻轉」，單位是成品像素。請避開中央臉部（水平 25%–75%、垂直 18%–62%）。
+
+**手機實測**：相機只能在 HTTPS 或本機網址使用，手機要用線上版測試。
+
+---
+
+## 維護
+
+> [!WARNING]
+> 合併到 `main` 會直接更新線上。請先開分支，再發 Pull Request。
+
+- 上線前執行 `npm run brand:check`，確認素材和 `doodle-brand` 一致（兩個專案要放在同一層）。不一致時 GitHub 不會部署。
+- 每天 09:27 GitHub 會自動同步素材並上線。404 範本有變時要手動改。
+- 開發規則在 [`AGENTS.md`](AGENTS.md)。
+
+## 授權
+
+字型 Sarasa Mono TC 與 GenSekiGothic TW 採 SIL Open Font License 1.1，授權檔在 `fonts/`。
