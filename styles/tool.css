@@ -25,7 +25,7 @@ main.kit-stage {
   isolation: isolate;
   overflow: hidden;
   border-radius: 0;
-  background-image: url(../assets/shapes/halftone.svg),
+  background-image: url(../assets/shapes/halftone.svg), var(--grain),
     linear-gradient(#8ad8d8, white 20% 45%, var(--teal) 96%);
   gap: 16px;
   padding: 32px 16px 64px;
@@ -104,7 +104,7 @@ small { font-size: 14px; }
 [data-page="result"] {
   --chrome: 372px;
   gap: 6px;
-  background: linear-gradient(var(--pale-teal), white 20%);
+  background: var(--grain), linear-gradient(var(--pale-teal), white 20%);
 }
 @media (max-width: 370px) {
   main #extras, main #social { gap: 3px; font-size: 14px; }
@@ -213,9 +213,9 @@ main:not(:is(.kit-stage,[data-page="result"])) .actions { display: none; }
     width: min(100%, (var(--vh) - 28px) * var(--ratio));
   }
   [data-page="result"] {
-    background: url(../assets/shapes/halftone.svg) bottom center / 240px auto repeat-x,
+    background: url(../assets/shapes/halftone.svg) bottom center / 240px auto repeat-x, var(--grain),
       linear-gradient(#8ad8d8, white 20% 80%, var(--pale-teal));
-    background-blend-mode: screen;
+    background-blend-mode: screen, normal, normal;
   }
   #bar { grid-row: 2; }
   main:not(.kit-stage) [role=status] { grid-row: 3; }
