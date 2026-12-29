@@ -26,7 +26,7 @@
 
 | 首頁 | 貼文 3:4 | 限動 9:16 |
 |:---:|:---:|:---:|
-| <img src="docs/images/home.jpg" alt="首頁" width="240" /> | <img src="docs/images/frame-1.jpg" alt="貼文版型" width="240" /> | <img src="docs/images/story.jpg" alt="限動版型" width="200" /> |
+| <img src="docs/images/home.jpg" alt="首頁" width="240" /> | <img src="docs/images/post.jpg" alt="貼文版型" width="240" /> | <img src="docs/images/story.jpg" alt="限動版型" width="240" /> |
 
 <p align="center"><sub>照片為示意圖</sub></p>
 
@@ -40,7 +40,7 @@
 | 🖼️ | **從相簿選** | 依版型自動置中裁切 |
 | 📐 | **貼文／限動** | 預設貼文 3:4，也能選限動 9:16，拍完可換，不用重拍 |
 | 🔤 | **移動字標** | 「亂入中」字標可以關閉，限動還能移到上方 |
-| 🔀 | **四種構圖** | 拍照前後都能換，圖案避開中央的臉 |
+| 🔀 | **四種構圖** | 點縮圖就能換，拍照前後都可以，圖案避開中央的臉 |
 | 💾 | **存照片** | 貼文 1080 × 1440、限動 1080 × 1920 的 JPEG，也能長按儲存 |
 | 📤 | **分享** | 手機支援分享檔案時才會出現 |
 | 🏷️ | **標記帳號** | 結果頁可選擇在照片加上 `@nyustdmd`，預設關閉；也附 IG、FB 連結 |

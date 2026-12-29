@@ -25,24 +25,24 @@
   <link rel="stylesheet" href="styles/tool.css">
 </head>
 <body>
-  <main>
-    <header>
-      <img src="assets/logo/logo-mark.svg" alt="">
-      <img src="assets/logo/wordmark-zh.svg" alt="亂入中">
-      <h1>吉祥物合照</h1>
-    </header>
+  <main data-page="home">
     <div id="home">
-      <div class="poster" aria-hidden="true">
-        <img class="ring" src="assets/shapes/ring-dotted-pink.svg" alt="">
-        <img class="star" src="assets/shapes/starburst.svg" alt="">
-        <img class="bezier" src="assets/mascots/bezier-sticker.svg" alt="">
-        <img class="clip" src="assets/mascots/clipdrop-sticker.svg" alt="">
+      <img class="ring" src="assets/shapes/ring-dotted-pink.svg" alt="">
+      <img class="star" src="assets/shapes/starburst.svg" alt="">
+      <div class="plate">
+        <img src="assets/logo/wordmark-zh.svg" alt="亂入中">
+        <h1>吉祥物合照</h1>
       </div>
-      <p>讓 Bezier 和 Clipdrop 亂入你的照片！</p>
+      <img class="bezier" src="assets/mascots/bezier-sticker.svg" alt="">
+      <img class="clip" src="assets/mascots/clipdrop-sticker.svg" alt="">
     </div>
-    <div id="formats" role="group" aria-label="照片版型" hidden>
-      <button value="post" aria-pressed="true">貼文</button>
-      <button value="story" aria-pressed="false">限動</button>
+    <div id="bar" hidden>
+      <button id="back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span>返回</span></button>
+      <div id="formats" class="segments" role="group" aria-label="照片版型">
+        <button value="post" aria-pressed="true">貼文</button>
+        <button value="story" aria-pressed="false">限動</button>
+      </div>
+      <button id="switch" aria-label="切換鏡頭" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/></svg></button>
     </div>
     <div id="studio" hidden>
       <video playsinline muted aria-label="相機預覽"></video>
@@ -50,23 +50,25 @@
       <img id="photo" alt="吉祥物合照成品" hidden>
     </div>
     <p role="status"></p>
+    <div id="frames" role="group" aria-label="構圖" hidden></div>
+    <div id="extras" hidden>
+      <span id="label-name">字標</span>
+      <div id="labels" class="segments" role="group" aria-labelledby="label-name"></div>
+      <button id="tag" aria-pressed="false" aria-label="在照片加上 @nyustdmd"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>@nyustdmd</button>
+    </div>
+    <button id="shoot" aria-label="拍照" hidden></button>
     <div class="actions">
       <button id="open" class="primary">開相機</button>
-      <button id="shoot" class="primary" hidden>拍照</button>
+      <button id="album">從相簿選</button>
       <a id="save" class="primary" download="breaking-doodles-post.jpg" hidden>存照片</a>
       <button id="share" hidden>分享</button>
-      <button id="switch" hidden>切換鏡頭</button>
-      <button id="frame" hidden>換構圖</button>
-      <button id="label" hidden>字標：下方</button>
-      <button id="tag" aria-pressed="false" hidden>加上 @nyustdmd</button>
-      <button id="back" hidden>返回</button>
-      <button id="album">從相簿選</button>
       <input type="file" accept="image/*" hidden>
     </div>
-    <p id="social" hidden>分享時標記 @nyustdmd，讓我們看到你！<br>
+    <div id="social" hidden>
+      <p>分享時標記我們 @nyustdmd</p>
       <a href="https://www.instagram.com/nyustdmd/" target="_blank" rel="noopener" aria-label="Instagram（開新分頁）"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.5"/><path d="M17.5 6.5h.01"/></svg></a>
       <a href="https://www.facebook.com/NYUSTDMD" target="_blank" rel="noopener" aria-label="Facebook（開新分頁）"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
-    </p>
+    </div>
     <small>照片只留在你的手機，不會上傳</small>
   </main>
   <script type="module" src="app.js"></script>
