@@ -18,6 +18,7 @@ const inApp = /\bLine\/|FBA[NV]|Instagram/i.test(navigator.userAgent);
 let page = "home";
 let facing = "user";
 let frame = 0;
+let tagged = false;
 let revision = 0;
 let files;
 let ready = false;
@@ -35,6 +36,7 @@ function show(next, message = "") {
   photo.hidden = save.hidden = share.hidden = true;
   video.hidden = next !== "camera";
   $("#home").hidden = next !== "home";
+  $("#social").hidden = $("#tag").hidden = next !== "result";
   $("#formats").hidden = $("#studio").hidden = next === "home";
   $("#open").hidden = $("#album").hidden = next !== "home";
   $("#shoot").hidden = next !== "camera";
@@ -86,7 +88,7 @@ function result() {
   const current = revision;
   const rect = crop(original.width, original.height, format.height);
   ctx.drawImage(original, ...rect, 0, 0, canvas.width, canvas.height);
-  drawFrame(ctx, frame, format);
+  drawFrame(ctx, frame, format, tagged);
   canvas.toBlob(blob => {
     if (current !== revision) return;
     if (!blob) {
@@ -169,6 +171,11 @@ for (const button of document.querySelectorAll("#formats button")) {
     drawFrame(ctx, frame, format);
   };
 }
+$("#tag").onclick = () => {
+  tagged = !tagged;
+  $("#tag").setAttribute("aria-pressed", tagged);
+  result();
+};
 $("#frame").onclick = () => {
   frame = (frame + 1) % format.frames.length;
   if (page === "result") return result();
