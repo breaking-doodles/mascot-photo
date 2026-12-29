@@ -20,6 +20,69 @@ export const frames = [
     ["bezier", 225, 1140, 460, 8, true],
     ["clip", 1000, 405, 565, -90, false],
   ],
+  // 相框
+  [
+    ["star", 935, 150, 170, 0, false],
+    ["bezier", 122, 142, 232, -14, false],
+    ["cross", 130, 1010, 70, 0, false],
+    ["clip", 790, 1190, 600, -8, true],
+  ],
+  // 網點
+  [
+    ["beaded", 900, 1040, 250, 0, false],
+    ["cross", 90, 960, 80, 0, false],
+    ["bezier", 215, 1140, 400, -6, false],
+    ["cross", 545, 985, 56, 0, false],
+    ["clip", 770, 1200, 590, 5, false],
+  ],
+  // 箭頭
+  [
+    ["arrow", 135, 150, 170, 180, false],
+    ["arrow", 945, 150, 170, 270, false],
+    ["arrow", 110, 600, 130, 135, false],
+    ["arrow", 970, 600, 130, 315, false],
+    ["bezier", 200, 1130, 380, 12, false],
+    ["arrow", 520, 1010, 150, 45, false],
+    ["clip", 840, 1180, 560, -10, true],
+  ],
+  // 對話框
+  [
+    ["star", 940, 140, 180, 0, false],
+    ["clip", 270, 1215, 500, 4, true],
+    ["bubble", 385, 985, 460, 0, false],
+    ["bezier", 890, 1135, 390, 10, true],
+  ],
+  // 大亂入
+  [
+    ["ring", 80, 130, 300, 0, false],
+    ["clip", 130, 130, 330, 160, false],
+    ["bezier", 968, 122, 246, 160, false],
+    ["clip", 40, 640, 420, 80, true],
+    ["bezier", 1010, 640, 300, -80, false],
+    ["star", 550, 1030, 200, 0, false],
+    ["bezier", 180, 1160, 380, -10, false],
+    ["clip", 800, 1185, 600, 8, false],
+  ],
+  // 海報
+  [
+    ["star", 520, 1060, 210, 0, false],
+    ["bezier", 230, 1110, 380, -8, false],
+    ["clip", 790, 1130, 540, 6, false],
+  ],
+  // 只有 Bezier
+  [
+    ["star", 150, 150, 180, 0, false],
+    ["bezier", 770, 1165, 520, 10, true],
+  ],
+  // 只有 Clipdrop
+  [
+    ["star", 930, 150, 180, 0, false],
+    ["clip", 420, 1140, 740, -6, true],
+  ],
+  // 只有跑步小人 Logo
+  [["mark", 865, 1140, 330, 0, false]],
+  // 只有英文塗鴉 Logo
+  [["lockup", 330, 1135, 560, 0, false]],
 ];
 
 const storyFrames = [
@@ -44,7 +107,148 @@ const storyFrames = [
     ["bezier", 200, 1390, 460, 8, true],
     ["clip", 1000, 660, 565, -90, false],
   ],
+  // 相框
+  [
+    ["star", 930, 390, 170, 0, false],
+    ["bezier", 124, 520, 230, -14, false],
+    ["cross", 130, 1240, 70, 0, false],
+    ["clip", 790, 1390, 600, -8, true],
+  ],
+  // 網點
+  [
+    ["beaded", 900, 1290, 250, 0, false],
+    ["cross", 90, 1200, 80, 0, false],
+    ["bezier", 215, 1360, 400, -6, false],
+    ["cross", 545, 1230, 56, 0, false],
+    ["clip", 770, 1405, 590, 5, false],
+  ],
+  // 箭頭
+  [
+    ["arrow", 125, 390, 160, 180, false],
+    ["arrow", 955, 390, 160, 270, false],
+    ["arrow", 110, 820, 130, 135, false],
+    ["arrow", 970, 820, 130, 315, false],
+    ["bezier", 200, 1362, 380, 12, false],
+    ["arrow", 520, 1270, 150, 45, false],
+    ["clip", 840, 1390, 560, -10, true],
+  ],
+  // 對話框
+  [
+    ["star", 940, 390, 170, 0, false],
+    ["clip", 270, 1430, 500, 4, true],
+    ["bubble", 385, 1225, 460, 0, false],
+    ["bezier", 890, 1362, 390, 10, true],
+  ],
+  // 大亂入
+  [
+    ["ring", 80, 420, 300, 0, false],
+    ["clip", 110, 480, 300, 100, false],
+    ["bezier", 985, 440, 240, 160, false],
+    ["clip", 40, 900, 420, 80, true],
+    ["bezier", 1010, 900, 300, -80, false],
+    ["star", 550, 1270, 200, 0, false],
+    ["bezier", 180, 1370, 380, -10, false],
+    ["clip", 800, 1395, 600, 8, false],
+  ],
+  // 海報
+  [
+    ["star", 520, 1290, 210, 0, false],
+    ["bezier", 230, 1350, 380, -8, false],
+    ["clip", 790, 1360, 540, 6, false],
+  ],
+  // 只有 Bezier
+  [
+    ["star", 150, 400, 180, 0, false],
+    ["bezier", 770, 1405, 480, 10, true],
+  ],
+  // 只有 Clipdrop
+  [
+    ["star", 930, 400, 180, 0, false],
+    ["clip", 420, 1400, 740, -6, true],
+  ],
+  // 只有跑步小人 Logo
+  [["mark", 865, 1350, 330, 0, false]],
+  // 只有英文塗鴉 Logo
+  [["lockup", 330, 1340, 560, 0, false]],
 ];
+
+// 每種構圖的名稱，和（選填）墊在吉祥物下面的底圖；貼文和限動共用。
+export const styles = [
+  { name: "下方夾擊" },
+  { name: "左右探頭" },
+  { name: "倒掛偷看" },
+  { name: "側邊闖入" },
+  { name: "相框", paint: border },
+  { name: "網點", paint: halftone },
+  { name: "箭頭" },
+  { name: "對話框", text: "亂入!" },
+  { name: "大亂入" },
+  { name: "海報", paint: poster },
+  { name: "只有 Bezier" },
+  { name: "只有 Clipdrop" },
+  { name: "跑步小人 Logo" },
+  { name: "英文塗鴉 Logo" },
+];
+
+const teal = "#40c2c2";
+
+// 青色粗框，裡面一圈白線，像拍貼機的相框。
+function border(ctx, height) {
+  ctx.fillStyle = teal;
+  ctx.beginPath();
+  ctx.rect(0, 0, 1080, height);
+  ctx.roundRect(44, 44, 992, height - 88, 56);
+  ctx.fill("evenodd");
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.roundRect(44, 44, 992, height - 88, 56);
+  ctx.stroke();
+}
+
+// 晶格網點：從上下兩端往中間變小，中央的臉不蓋到。形狀同 assets/shapes/halftone.svg。
+function halftone(ctx, height) {
+  const step = 40;
+  ctx.fillStyle = teal;
+  ctx.beginPath();
+  for (let y = step / 2; y < height; y += step) {
+    const top = 1 - y / (height * .18);
+    const bottom = (y - height * .62) / (height * .3);
+    const r = Math.min(1, Math.max(top, bottom)) * 30;
+    if (r < 3) continue;
+    for (let x = step / 2; x < 1080; x += step) {
+      const k = r * .16;
+      ctx.moveTo(x, y - r);
+      ctx.quadraticCurveTo(x + k, y - k, x + r, y);
+      ctx.quadraticCurveTo(x + k, y + k, x, y + r);
+      ctx.quadraticCurveTo(x - k, y + k, x - r, y);
+      ctx.quadraticCurveTo(x - k, y - k, x, y - r);
+    }
+  }
+  ctx.fill();
+}
+
+// 下方鋸齒青色塊加英文塗鴉，吉祥物站在前面。
+function poster(ctx, height) {
+  const top = height === 1920 ? 1215 : 985;
+  const edge = offset => {
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let i = 0; i <= 12; i++) ctx.lineTo(i * 90, top + offset + (i % 2 ? 0 : 62));
+    ctx.lineTo(1080, height);
+    ctx.fill();
+  };
+  ctx.fillStyle = "#fff";
+  edge(-16);
+  ctx.fillStyle = teal;
+  edge(0);
+  ctx.save();
+  ctx.clip();
+  ctx.globalCompositeOperation = "screen";
+  ctx.globalAlpha = .7;
+  ctx.drawImage(images.letters, -30, top + 30, 1140, 1140 * 296 / 603);
+  ctx.restore();
+}
 
 // 限動的上方和下方都在 IG 介面不會蓋到的範圍內。
 export const formats = {
@@ -84,12 +288,22 @@ export function keepPhoto(canvas, source, mirror = false) {
   ctx.restore();
 }
 
-export const ratios = { clip: 124/277, bezier: 149/171, star: 190/178, ring: 1 };
+export const ratios = { clip: 124/277, bezier: 149/171, star: 190/178, ring: 1, beaded: 1, cross: 1, arrow: 1, bubble: 64/260, mark: .974, lockup: .602 };
+// Logo 墊霧白底板才看得清楚；清單裡的寬度含底板，這裡是 Logo 佔底板寬度的比例（四周留白）。
+const logoRatios = { mark: 273/284, lockup: 334/603 };
+const plates = { mark: .675, lockup: .893 };
 const paths = {
   bezier: "mascots/bezier-sticker",
   clip: "mascots/clipdrop-sticker",
   ring: "shapes/ring-dotted-pink",
   star: "shapes/starburst",
+  beaded: "shapes/ring-beaded",
+  cross: "shapes/cross",
+  arrow: "shapes/arrow-diagonal",
+  bubble: "shapes/bubble",
+  mark: "logo/logo-mark",
+  lockup: "logo/lockup-en",
+  letters: "logo/wordmark-en",
   logo: "logo/wordmark-zh",
 };
 const caption = "Breaking Doodles";
@@ -111,11 +325,13 @@ export async function loadArt() {
   const loading = Object.entries(paths).map(async ([key, path]) => {
     images[key] = await loadImage("assets/" + path + ".svg");
   });
-  await Promise.all([...loading, document.fonts.load(font, caption + account).catch(() => {})]);
+  await Promise.all([...loading, document.fonts.load(font, caption + account + "亂入!").catch(() => {})]);
 }
 
-export function drawFrame(ctx, index, { frames, labels, rounded, accountY } = formats.post, label = 0, tagged = false) {
+export function drawFrame(ctx, index, { frames, labels, rounded, accountY, height: outputHeight } = formats.post, label = 0, tagged = false) {
   const { y: labelY, shift } = labels[label];
+  const { paint, text } = styles[index];
+  paint?.(ctx, outputHeight);
   for (const [key, x, y, width, angle, flip] of frames[index]) {
     const image = images[key];
     const height = width * ratios[key];
@@ -123,7 +339,23 @@ export function drawFrame(ctx, index, { frames, labels, rounded, accountY } = fo
     ctx.translate(x, y);
     ctx.rotate(angle * Math.PI / 180);
     ctx.scale(flip ? -1 : 1, 1);
-    ctx.drawImage(image, -width / 2, -height / 2, width, height);
+    if (plates[key]) {
+      ctx.fillStyle = "#f6f8f7";
+      ctx.beginPath();
+      ctx.roundRect(-width / 2, -height / 2, width, height, 36);
+      ctx.fill();
+      const w = width * plates[key];
+      const h = w * logoRatios[key];
+      ctx.drawImage(image, -w / 2, -h / 2, w, h);
+    } else {
+      ctx.drawImage(image, -width / 2, -height / 2, width, height);
+    }
+    if (key === "bubble") {
+      // 對話框本體在圖的上半，字要對齊本體而不是尾巴。
+      ctx.font = font.replace("32px", "64px");
+      ctx.fillStyle = "#414141";
+      ctx.fillText(text, -ctx.measureText(text).width / 2, -height / 2 + height * 25 / 64 + 23);
+    }
     ctx.restore();
   }
   ctx.font = font;

@@ -1,5 +1,5 @@
 import { camera } from "./camera.js";
-import { drawFrame, crop, formats, keepPhoto, loadArt } from "./frames.js";
+import { drawFrame, crop, formats, styles, keepPhoto, loadArt } from "./frames.js";
 
 const $ = selector => document.querySelector(selector);
 const video = $("video");
@@ -50,12 +50,17 @@ function options() {
     }));
   }
   press([...$("#labels").children], label());
+  // 照片只縮一次，再分給每張縮圖，構圖多也不會卡。
+  const base = document.createElement("canvas");
+  base.width = 120;
+  base.height = format.height / 9;
+  if (page === "result") base.getContext("2d").drawImage(original, ...crop(original.width, original.height, format.height), 0, 0, base.width, base.height);
   for (const [i, { firstChild: thumb }] of [...$("#frames").children].entries()) {
     thumb.width = 120;
     thumb.height = format.height / 9;
     const small = thumb.getContext("2d");
+    small.drawImage(base, 0, 0);
     small.scale(1 / 9, 1 / 9);
-    if (page === "result") small.drawImage(original, ...crop(original.width, original.height, format.height), 0, 0, 1080, format.height);
     drawFrame(small, i, format, label(), tagged);
   }
 }
@@ -227,10 +232,14 @@ $("#tag").onclick = () => {
 $("#frames").append(...formats.post.frames.map((_, i) => {
   const button = document.createElement("button");
   button.append(document.createElement("canvas"));
-  button.setAttribute("aria-label", "構圖 " + (i + 1));
+  button.setAttribute("aria-label", `構圖 ${i + 1}：${styles[i].name}`);
+  button.title = styles[i].name;
   button.onclick = () => {
     if (frame === i) return;
     frame = i;
+    // 選到邊上的縮圖時，把旁邊的也帶進來，看得出還可以滑。
+    const list = $("#frames");
+    list.scrollTo({ left: button.offsetLeft - (list.clientWidth - button.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     page === "result" ? result() : preview();
   };
   return button;

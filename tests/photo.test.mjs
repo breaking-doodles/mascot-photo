@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crop, formats, ratios, keepPhoto } from "../frames.js";
+import { crop, formats, ratios, styles, keepPhoto } from "../frames.js";
 import { camera } from "../camera.js";
 
 test("橫幅、直幅與原比例都置中裁切", () => {
@@ -28,14 +28,19 @@ test("兩種版型至少四組，素材一一對應", () => {
   const names = frame => frame.map(([name]) => name);
   assert.ok(formats.post.frames.length >= 4);
   assert.deepEqual(formats.story.frames.map(names), formats.post.frames.map(names));
+  assert.equal(styles.length, formats.post.frames.length);
+  assert.equal(new Set(styles.map(({ name }) => name)).size, styles.length);
 });
 
 for (const [type, top, bottom] of [["post", .18, .62], ["story", .22, .60]]) {
-  test(type + " 兩隻吉祥物都在，旋轉後仍避開臉部並留在安全區", () => {
+  test(type + " 主角都在，旋轉後仍避開臉部並留在安全區", () => {
     const { frames, height: outputHeight, labels } = formats[type];
     if (type === "story") assert.ok(labels[0].y >= 1152 && labels[0].y + 110 <= 1670);
-    for (const frame of frames) {
-      for (const mascot of ["clip", "bezier"]) assert.ok(frame.some(([name]) => name === mascot));
+    // 單隻吉祥物和單一 Logo 的構圖，主角只能有一個；其他構圖兩隻都要在。
+    const solo = { "只有 Bezier": "bezier", "只有 Clipdrop": "clip", "跑步小人 Logo": "mark", "英文塗鴉 Logo": "lockup" };
+    for (const [i, frame] of frames.entries()) {
+      const stars = [...new Set(frame.map(([name]) => name).filter(name => ["bezier", "clip", "mark", "lockup"].includes(name)))].sort();
+      assert.deepEqual(stars, solo[styles[i].name] ? [solo[styles[i].name]] : ["bezier", "clip"]);
       for (const [name, x, y, width, angle] of frame) {
         const radians = angle * Math.PI / 180;
         const c = Math.abs(Math.cos(radians));
