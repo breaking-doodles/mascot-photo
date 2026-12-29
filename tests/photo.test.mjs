@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accountPosition, artPosition, anchor, crop, formats, ratios, sizes, styles, keepPhoto } from "../frames.js";
+import { drawFrame, accountPosition, artPosition, anchor, crop, formats, ratios, sizes, styles, keepPhoto } from "../frames.js";
 import { camera } from "../camera.js";
 
 test("橫幅、直幅與原比例都置中裁切", () => {
@@ -58,40 +58,66 @@ for (const [type, top, bottom] of [["post", .18, .62], ["story", .22, .60]]) {
   });
 }
 
+test("四款主角各自有預設角落", () => {
+  assert.deepEqual(styles.filter(style => style.corner).map(style => [style.group ?? "Logo", style.corner]),
+    [["Bezier", "br"], ["Clipdrop", "bl"], ["Logo", "br"], ["Logo", "bl"]]);
+});
+
 for (const format of Object.values(formats)) {
   const story = format === formats.story;
   const faceTop = format.height * (story ? .22 : .18);
   const faceBottom = format.height * (story ? .60 : .62);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + " ≠ " + b);
   function safe(x, y, width, height) {
     assert.ok(x >= 0 && x + width <= 1080);
     assert.ok(y >= format.top && y + height <= (story ? 1670 : 1440));
-    assert.ok(x + width <= 270 || x >= 810 || y + height <= faceTop || y >= faceBottom);
+    assert.ok(x + width <= 270 + 1e-9 || x >= 810 - 1e-9 || y + height <= faceTop + 1e-9 || y >= faceBottom);
   }
 
   for (const [i, { name, corner: initial }] of styles.entries()) {
     if (!initial) continue;
-    const item = format.frames[i][0];
-    const [key, x, y, width] = item;
+    const item = format.frames[i].find(([key]) => key !== "star");
+    const star = format.frames[i].find(([key]) => key === "star");
+    const [key, x, y, width, angle, flip] = item;
+    const mascot = key === "bezier" || key === "clip";
+    const c = Math.cos(angle * Math.PI / 180), s = Math.abs(Math.sin(angle * Math.PI / 180));
     test(name + " " + format.height + " 各位置、大小與字標都避開臉部和介面", () => {
-      assert.equal(initial, key === "mark" ? "br" : "bl");
+      assert.equal(initial, key === "mark" || key === "bezier" ? "br" : "bl");
       for (const { y: labelY } of format.labels) for (const corner of ["tl", "tr", "bl", "br"]) {
         const widths = [];
         for (const { scale } of sizes) {
-          const logo = artPosition(item, format, scale, corner, labelY);
+          const art = artPosition(item, format, scale, corner, labelY);
+          const mirrored = mascot && corner[1] !== initial[1];
+          assert.equal(art.angle, mirrored ? -angle : angle);
+          assert.equal(art.flip, mirrored ? !flip : flip);
+          const logo = art.bounds;
+          near(logo.width, c * art.width + s * art.height);
+          near(logo.height, s * art.width + c * art.height);
           const left = logo.x - logo.width / 2, top = logo.y - logo.height / 2;
           safe(left, top, logo.width, logo.height);
+          if (mascot) {
+            const spark = artPosition(star, format, scale, corner, labelY);
+            const sx = mirrored ? 1080 - star[1] : star[1];
+            const sy = corner[0] === "b" ? star[2] : story ? 1420 : 1200;
+            const [ax, ay] = anchor(sx, sy, format);
+            assert.equal(spark.x, ax + (sx - ax) * scale);
+            assert.equal(spark.y, ay + (sy - ay) * scale);
+            assert.equal(spark.width, star[3] * scale);
+            safe(spark.x - spark.width / 2, spark.y - spark.height / 2, spark.width, spark.height);
+            assert.ok(Math.abs(spark.y - logo.y) >= (spark.height + logo.height) / 2);
+          }
           widths.push(logo.width);
           if (corner.startsWith("b")) {
             const [ax, ay] = anchor(x, y, format);
             const originalX = ax + (x - ax) * scale;
             assert.equal(logo.x, corner === initial ? originalX : 1080 - originalX);
             assert.equal(logo.y, ay + (y - ay) * scale);
-            assert.equal(logo.width, width * scale);
+            assert.equal(art.width, width * scale);
           } else {
             const margin = corner === "tl" ? left : 1080 - left - logo.width;
             assert.ok(Math.abs(margin - 24) < 1e-9);
-            assert.equal(top, story ? (labelY === 260 ? 382 : 260) : 24);
-            const large = key === "mark" || labelY === 260 ? 246 : story ? 162.4 / ratios.lockup : 400;
+            near(top, story ? (labelY === 260 ? 382 : 260) : 24);
+            const large = Math.max(246, Math.min(400, (faceTop - top) * (c + s * ratios[key]) / (s + c * ratios[key])));
             assert.ok(Math.abs(logo.width - large * scale) < 1e-9);
           }
           if (labelY !== null) continue;
@@ -99,11 +125,21 @@ for (const format of Object.values(formats)) {
             const tag = accountPosition(format, pos, 144, corner, logo);
             safe(tag.x, tag.y, tag.width, tag.height);
             assert.equal(tag.x, { l: 60, c: 436, r: 812 }[pos[1]]);
-            assert.ok(tag.x + tag.width <= left || tag.x >= left + logo.width ||
+            // 下方的標記照選的位置放，可以蓋在吉祥物腳邊。
+            assert.ok((mascot && pos[0] === "b") || tag.x + tag.width <= left || tag.x >= left + logo.width ||
               tag.y + tag.height <= top || tag.y >= top + logo.height);
             const same = pos === corner && pos.startsWith("t");
             assert.equal(tag.y, same ? logo.y + logo.height / 2 + 12 :
               pos.startsWith("b") ? format.accountY : story ? 260 : 60);
+            if (same) {
+              let plate;
+              const ctx = new Proxy({
+                measureText: () => ({ width: 144 }),
+                roundRect: (...args) => { plate = args; },
+              }, { get: (target, key) => target[key] ?? (() => {}) });
+              drawFrame(ctx, i, format, format.labels.length - 1, true, scale, { [i]: corner, account: pos });
+              assert.deepEqual(plate, [tag.x, tag.y, tag.width, tag.height, 24]);
+            }
             if (pos === "bc") assert.deepEqual(tag, accountPosition(format, undefined, 144));
           }
         }

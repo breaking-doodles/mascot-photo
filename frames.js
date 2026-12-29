@@ -184,8 +184,8 @@ export const styles = [
   { name: "對話框", text: "亂入!" },
   { name: "大亂入" },
   { name: "海報", paint: poster },
-  { name: "只有 Bezier" },
-  { name: "只有 Clipdrop" },
+  { name: "只有 Bezier", corner: "br", group: "Bezier" },
+  { name: "只有 Clipdrop", corner: "bl", group: "Clipdrop" },
   { name: "跑步小人 Logo", corner: "br" },
   { name: "英文塗鴉 Logo", corner: "bl" },
 ];
@@ -279,23 +279,36 @@ export function anchor(x, y, { height, top, bottom }) {
 }
 
 // 位置代號先上下（t、b），再左中右（l、c、r）。座標是圖案中心，寬高含白邊。
-export function artPosition([key, x, y, width], format, size, corner, labelY) {
+export function artPosition([key, x, y, width, angle, flip], format, size, corner, labelY) {
   const ratio = ratios[key];
-  if (corner?.startsWith("t")) {
+  const radians = angle * Math.PI / 180;
+  const c = Math.abs(Math.cos(radians)), s = Math.abs(Math.sin(radians));
+  // 原圖每單位寬度，旋轉後的外框寬高。
+  const w = c + s * ratio, h = s + c * ratio;
+  if (corner && key === "star") {
+    if ((corner[1] === "l") === (x < 540)) x = 1080 - x;
+    if (corner[0] === "t") y = format.top ? 1420 : 1200;
+  } else if (corner && (corner[1] === "l") !== (x < 540)) {
+    x = 1080 - x;
+    if (key === "bezier" || key === "clip") {
+      angle = -angle;
+      flip = !flip;
+    }
+  }
+  if (corner?.startsWith("t") && key !== "star") {
     const top = format.top ? (labelY === 260 ? 382 : 260) : 24;
     const face = format.height * (format.top ? .22 : .18);
     // 能放在臉上方就用整段高度，否則收進側邊。
-    width = Math.max(246, Math.min(400, (face - top) / ratio)) * size;
-    x = corner === "tl" ? 24 + width / 2 : 1056 - width / 2;
-    y = top + width * ratio / 2;
+    width = Math.max(246, Math.min(400, (face - top) / (h / w))) * size / w;
+    x = corner === "tl" ? 24 + width * w / 2 : 1056 - width * w / 2;
+    y = top + width * h / 2;
   } else {
-    if (corner && (corner === "bl") !== (x < 540)) x = 1080 - x;
     const [ax, ay] = anchor(x, y, format);
     x = ax + (x - ax) * size;
     y = ay + (y - ay) * size;
     width *= size;
   }
-  return { x, y, width, height: width * ratio };
+  return { x, y, width, height: width * ratio, angle, flip, bounds: { x, y, width: width * w, height: width * h } };
 }
 
 export function accountPosition(format, position = "bc", textWidth, corner, logo) {
@@ -422,17 +435,17 @@ export function drawFrame(ctx, index, format = formats.post, label = 0, tagged =
   let logo;
   paint?.(ctx, format, size);
   for (const item of frames[index]) {
-    const [key, , , width, angle, flip] = item;
+    const [key, , , width] = item;
     const art = artPosition(item, format, size, corner, labelY);
-    if (corner) logo = art;
+    if (corner && key !== "star") logo = art.bounds;
     const image = images[key];
     const height = width * ratios[key];
     ctx.save();
     ctx.translate(art.x, art.y);
     const scale = art.width / width;
     ctx.scale(scale, scale);
-    ctx.rotate(angle * Math.PI / 180);
-    ctx.scale(flip ? -1 : 1, 1);
+    ctx.rotate(art.angle * Math.PI / 180);
+    ctx.scale(art.flip ? -1 : 1, 1);
     ctx.drawImage(image, -width / 2, -height / 2, width, height);
     if (key === "bubble") {
       // 對話框本體在圖的上半，字要對齊本體而不是尾巴。
