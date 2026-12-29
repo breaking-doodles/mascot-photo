@@ -89,7 +89,10 @@ for (const group of [corners, accounts]) {
 }
 
 function options() {
-  corners.hidden = !styles[frame].corner;
+  const { corner, group = "Logo" } = styles[frame];
+  corners.hidden = !corner;
+  corners.querySelector("span").textContent = group;
+  corners.setAttribute("aria-label", group);
   accounts.hidden = page !== "result" || !tagged || format.labels[label()].y !== null;
   $("#positions p").hidden = !corners.hidden || !accounts.hidden;
   for (const group of [corners, accounts]) {
