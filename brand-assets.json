@@ -83,7 +83,7 @@
   {
     "local": "styles/kit.css",
     "brand": "kit/kit.css",
-    "sha256": "57849119e15d89bad5aed23cfd6b889855bb7f64ab1ce423aee340affb93400c"
+    "sha256": "9c1cb4a2c48e27d9f3927fe7810c0073e962bc1dcc0ce6b9c0207160fd39e4b7"
   },
   {
     "local": "assets/shapes/marker-pin.svg",
@@ -94,5 +94,10 @@
     "local": "assets/shapes/rings-cluster.svg",
     "brand": "assets/shapes/rings-cluster.svg",
     "sha256": "55891166c1d4fda6348127b530a1865d26a47de13a04ad889e3e6d3397931d3b"
+  },
+  {
+    "local": "assets/logo/lockup-en-arrows.svg",
+    "brand": "assets/logo/lockup-en-arrows.svg",
+    "sha256": "2aca2155237616d78651aef78bf92c60f1c429b958d0aba2cc0c14fd2114a668"
   }
 ]
