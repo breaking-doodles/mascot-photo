@@ -23,7 +23,7 @@
 - 320 px 寬到桌機都好用，按鈕至少 44 px，尊重 reduced-motion，狀態用 role=status。
 
 ## 檔案
-`frames.js`（構圖清單、裁切計算、繪圖）、`camera.js`（鏡頭開關）、`app.js`、`index.html`、`styles/tool.css`、`tests/*.test.mjs`。
+`frames.js`（構圖清單、裁切計算、繪圖）、`camera.js`（鏡頭開關）、`snack.js`（乖乖彩蛋連點計數）、`app.js`、`index.html`、`styles/tool.css`、`tests/*.test.mjs`。
 
 ## 貼文／限動切換（2026-12-29 加入）
 
@@ -83,3 +83,9 @@
 
 - 支援檔案分享、主要指標為觸控或使用內建瀏覽器時顯示「分享」。不支援時按下提示先存圖再分享，內建瀏覽器則提示長按儲存或改用 Safari、Chrome。
 - 內建瀏覽器首頁沒有其他狀態訊息時，提示改用 Safari、Chrome。LINE 顯示加上 openExternalBrowser=1 的目前網址連結，由觀眾自己點開。
+
+## 乖乖彩蛋（2026-12-31 加入）
+
+- 在首頁的吉祥物區（`.duo`）3 秒內連點 5 下，綠色乖乖零食包（`assets/mascots/snack-bag.svg`，不寫有效日期）跳出來留在畫面上，首頁狀態文字（`role=status`）顯示「有乖乖在，相機要乖喔！」；再連點 5 下收回，並恢復原本的首頁狀態訊息（包含內建瀏覽器提示與連結）。
+- 網頁畫面不提示觸發方式；只在首頁生效，不影響拍照、構圖與成品。
+- 連點計數寫在 `snack.js` 的純函式。零食包不撐開版面、不蓋到標題和按鈕，只用 `transform` 和 `opacity` 動一次，減少動態時直接出現；連點時不選取文字也不觸發手機雙擊放大。

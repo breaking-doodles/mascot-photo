@@ -2,6 +2,7 @@
 // 目錄：畫面狀態與位置選單、縮圖與預覽、切換畫面、拍照與讀圖、按鈕事件、暫停與恢復。
 import { camera } from "./camera.js";
 import { drawFrame, crop, formats, sizes, styles, keepPhoto, loadArt } from "./frames.js";
+import { tapSnack, SNACK_TEXT } from "./snack.js";
 
 const $ = selector => document.querySelector(selector);
 const video = $("video");
@@ -16,6 +17,8 @@ const fileInput = $("input");
 const photo = $("#photo");
 const save = $("#save");
 const share = $("#share");
+const duo = $(".duo");
+const snack = $(".snack");
 // LINE、Facebook、Instagram 的內建瀏覽器不能下載，點了反而會離開頁面，只能長按儲存。
 const inApp = /\bLine\/|FBA[NV]|Instagram/i.test(navigator.userAgent);
 function homeHint() {
@@ -42,6 +45,10 @@ const picked = new Map(); // 兩種版型各自記住字標位置
 let revision = 0;
 let files, canShare;
 let ready = false;
+// 首頁乖乖彩蛋的連點紀錄、顯示狀態，以及收回時要還原的原狀態節點。
+let snackTaps = [];
+let snackShown = false;
+let savedStatus = [];
 
 function label() {
   return picked.get(format) ?? 0;
@@ -178,7 +185,15 @@ function show(next, message = "") {
   $("#switch").hidden = true;
   $("#back span").textContent = next === "result" ? "重拍" : "返回";
   if (!again) status.textContent = message;
-  if (next === "home") homeHint();
+  if (next === "home") {
+    homeHint();
+    if (snackShown && !message) {
+      savedStatus = [...status.childNodes];
+      status.textContent = SNACK_TEXT;
+    }
+  } else {
+    snackTaps = [];
+  }
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (next === "camera") preview();
 }
@@ -295,6 +310,21 @@ fileInput.onchange = async () => {
 
 $("#album").onclick = () => fileInput.click();
 $("#open").onclick = () => start();
+duo.addEventListener("click", () => {
+  if (page !== "home") return;
+  const next = tapSnack(snackTaps, Date.now());
+  snackTaps = next.taps;
+  if (!next.triggered) return;
+  snackShown = !snackShown;
+  snack.hidden = !snackShown;
+  if (snackShown) {
+    savedStatus = [...status.childNodes];
+    status.textContent = SNACK_TEXT;
+  } else if (status.textContent === SNACK_TEXT) {
+    status.replaceChildren(...savedStatus);
+    savedStatus = [];
+  }
+});
 $("#switch").onclick = () => start(facing === "user" ? "environment" : "user");
 $("#shoot").onclick = () => {
   if (!ready || !video.videoWidth) return;

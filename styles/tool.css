@@ -52,9 +52,14 @@ main.kit-stage {
   position: relative;
   width: 100vw;
   height: clamp(150px, 32vh, 410px);
-  pointer-events: none;
   background: url(../assets/shapes/rings-cluster.svg) center / auto 95% no-repeat;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
+.duo img { pointer-events: none; }
 .bezier, .clip {
   position: absolute;
   width: min(54vw, 30vh, 410px);
@@ -70,7 +75,23 @@ main.kit-stage {
   rotate: 10deg;
   animation-delay: .15s;
 }
+/* 乖乖彩蛋：從兩隻吉祥物中間跳出來，只用 transform 和 opacity 動一次。 */
+.snack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6%;
+  margin-inline: auto;
+  width: min(26vw, 15vh, 130px);
+  animation: snack-pop .45s cubic-bezier(.2, 1.35, .4, 1) both;
+}
+/* 彩蛋的狀態文字會多一行，先收起說明，標題和按鈕才不會明顯移動。 */
+main:has(.snack:not([hidden])) #home > p { display: none; }
 @keyframes enter { from { translate: var(--from, -125%) 10%; } }
+@keyframes snack-pop {
+  from { opacity: 0; transform: translateY(36%) scale(.55); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 /* 首頁和結果頁共用的操作按鈕與狀態訊息 */
 .actions { display: flex; width: min(100%, 440px); gap: 12px; }
 .actions .kit-button { padding: 0 8px; flex: 1; }
@@ -84,6 +105,8 @@ small { font-size: 14px; }
 .kit-stage [role=status]:empty { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; background: none; }
 /* 寬螢幕或橫拿時，把吉祥物移到標題兩側。 */
 @media (min-width: 860px), (orientation: landscape) {
+  #home { pointer-events: none; }
+  #home > * { pointer-events: auto; }
   #home h1 { font-size: min(8.4vw, 14vh, 120px); }
   #home p { font-size: clamp(14px, 2.5vw, 20px); }
   .duo {
@@ -96,6 +119,13 @@ small { font-size: 14px; }
   }
   .bezier { width: 33vw; bottom: 14%; left: -9vw; }
   .clip { width: 37vw; top: 22%; right: -12vw; }
+  .snack {
+    left: auto;
+    right: clamp(16px, 5vw, 72px);
+    bottom: 8%;
+    margin-inline: 0;
+    width: min(14vw, 22vh, 136px);
+  }
   .kit-stage .actions { flex-direction: row; max-width: clamp(300px, 46vw, 440px); margin-top: 28px; }
 }
 @media (max-height: 620px) {
@@ -108,6 +138,7 @@ small { font-size: 14px; }
   .kit-stage .kit-button { min-height: 48px; font-size: 16px; gap: 4px; }
   .bezier { bottom: 36%; width: min(28vw, 48vh); left: -5vw; }
   .clip { top: 16%; width: min(32vw, 64vh); right: -8vw; }
+  .snack { right: clamp(10px, 3vw, 40px); bottom: 6%; width: min(14vw, 28vh, 96px); }
 }
 
 /* 結果頁多了字標和社群選項，直拿時要多留高度。 */
