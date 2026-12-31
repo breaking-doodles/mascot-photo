@@ -1,8 +1,10 @@
 <!DOCTYPE html>
+<!-- index.html 放首頁、相機和結果頁共用的元素。app.js 切換顯示內容，styles/tool.css 負責排版。 -->
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 允許顯示瀏覽器在本機產生的照片，同時封鎖程式對外連線和表單送出。 -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'">
   <title>亂入中吉祥物合照</title>
   <meta name="description" content="讓 Bezier 和 Clipdrop 亂入你的照片。">
@@ -20,6 +22,7 @@
   <meta property="og:image:alt" content="亂入中吉祥物合照預覽圖">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg">
+  <!-- 先載入品牌變數、字型和共用元件，最後才套用合照頁自己的樣式。 -->
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/fonts.css">
   <link rel="stylesheet" href="styles/kit.css">
@@ -48,12 +51,14 @@
       </div>
       <button id="switch" aria-label="切換鏡頭" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/></svg></button>
     </div>
+    <!-- 由下往上是相機影片、繪圖畫布、可長按儲存的成品。前鏡頭預覽只翻轉影片。 -->
     <div id="studio" hidden>
       <video playsinline muted aria-label="相機預覽"></video>
       <canvas width="1080" height="1440" aria-label="合照"></canvas>
       <img id="photo" alt="吉祥物合照成品" hidden>
     </div>
     <p role="status"></p>
+    <!-- 構圖、大小和位置按鈕由 app.js 產生，構圖順序跟 frames.js 一致。 -->
     <div id="frames" role="group" aria-label="構圖" hidden></div>
     <div id="size" hidden>
       <span id="size-name">圖案大小</span>
@@ -78,6 +83,7 @@
       <button class="kit-button" id="share" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>分享</button>
       <input type="file" accept="image/*" hidden>
     </div>
+    <!-- 社群連結另開分頁，保留這頁還沒存的照片。 -->
     <div id="social" hidden>
       <p>分享時標記我們 @nyustdmd</p>
       <a href="https://www.instagram.com/nyustdmd/" target="_blank" rel="noopener" aria-label="Instagram（開新分頁）"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.5"/><path d="M17.5 6.5h.01"/></svg></a>

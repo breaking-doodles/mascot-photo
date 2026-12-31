@@ -1,3 +1,7 @@
+// frames.js 提供構圖和照片處理。app.js 的相機預覽、縮圖和成品共用 drawFrame。
+// 目錄：貼文與限動構圖、底圖、版型與定位、照片裁切、素材與白邊、合成。
+// frames、storyFrames 和 styles 用同一個編號對應。每組越晚畫的素材越靠上層。
+// 每筆依序是素材、中心 x、中心 y、寬度、旋轉角度、是否左右翻轉。位置和寬度用成品像素。
 export const frames = [
   [
     ["ring", 160, 1140, 490, 0, false],
@@ -85,6 +89,7 @@ export const frames = [
   [["lockup", 350, 1125, 644, 0, false]],
 ];
 
+// 限動上下各留 250 像素給 IG 介面，貼圖旋轉後也要落在 y 250 到 1670 之間。
 const storyFrames = [
   [
     ["ring", 160, 1380, 450, 0, false],
@@ -200,6 +205,7 @@ function border(ctx, { height }, size) {
   ctx.beginPath();
   ctx.rect(0, 0, 1080, height);
   ctx.roundRect(...inner);
+  // 外框和內框重疊的地方不填色，中央才看得到照片。
   ctx.fill("evenodd");
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 10 * size;
@@ -245,6 +251,7 @@ function poster(ctx, { height, bottom, posterTop }, size) {
   ctx.fillStyle = teal;
   edge(0);
   ctx.save();
+  // 沿用剛畫的青色鋸齒邊界，讓英文塗鴉只出現在色塊裡。
   ctx.clip();
   ctx.globalCompositeOperation = "screen";
   ctx.globalAlpha = .7;
@@ -271,6 +278,7 @@ export const formats = {
 // 圖案大小：原本的位置是「大」，縮小時往最近的邊或角落收，把中間讓給人。
 export const sizes = [{ name: "小", scale: .5 }, { name: "中", scale: .75 }, { name: "大", scale: 1 }];
 
+// 回傳縮放時固定不動的點。圖案中心到這個點的距離會跟著寬度一起縮短。
 export function anchor(x, y, { height, top, bottom }) {
   return [
     x < 400 ? 0 : x > 680 ? 1080 : 540,
@@ -285,6 +293,7 @@ export function artPosition([key, x, y, width, angle, flip], format, size, corne
   const c = Math.abs(Math.cos(radians)), s = Math.abs(Math.sin(radians));
   // 原圖每單位寬度，旋轉後的外框寬高。
   const w = c + s * ratio, h = s + c * ratio;
+  // 單隻吉祥物換角落時，星芒要留在牠的對角。
   if (corner && key === "star") {
     if ((corner[1] === "l") === (x < 540)) x = 1080 - x;
     if (corner[0] === "t") y = format.top ? 1420 : 1200;
@@ -296,9 +305,11 @@ export function artPosition([key, x, y, width, angle, flip], format, size, corne
     }
   }
   if (corner?.startsWith("t") && key !== "star") {
+    // 限動上方字標從 260 開始，高 110，再空 12 像素，所以主角從 382 開始。
     const top = format.top ? (labelY === 260 ? 382 : 260) : 24;
     const face = format.height * (format.top ? .22 : .18);
     // 能放在臉上方就用整段高度，否則收進側邊。
+    // 外框寬 246 加上側邊留白 24，剛好到臉部邊界 270。除以 w 換回旋轉前的圖寬。
     width = Math.max(246, Math.min(400, (face - top) / (h / w))) * size / w;
     x = corner === "tl" ? 24 + width * w / 2 : 1056 - width * w / 2;
     y = top + width * h / 2;
@@ -311,6 +322,7 @@ export function artPosition([key, x, y, width, angle, flip], format, size, corne
   return { x, y, width, height: width * ratio, angle, flip, bounds: { x, y, width: width * w, height: width * h } };
 }
 
+// 回傳帳號底板的左上角和寬高。若跟主角選到同一個上角，就排在主角外框下方。
 export function accountPosition(format, position = "bc", textWidth, corner, logo) {
   const above = position.startsWith("t");
   const belowLogo = above && position === corner;
@@ -321,6 +333,7 @@ export function accountPosition(format, position = "bc", textWidth, corner, logo
   return { x, y, width, height: 72 };
 }
 
+// 回傳原圖要取用的左上角 x、y 和寬、高，順序可直接傳給 drawImage。
 export function crop(width, height, outputHeight = 1440) {
   const w = Math.min(width, height * 1080 / outputHeight);
   const h = w * outputHeight / 1080;
@@ -331,6 +344,7 @@ export function crop(width, height, outputHeight = 1440) {
 export function keepPhoto(canvas, source, mirror = false) {
   const width = source.videoWidth || source.naturalWidth || source.width;
   const height = source.videoHeight || source.naturalHeight || source.height;
+  // 長邊最多留 2560 像素，減少大照片占用的記憶體。小圖維持原尺寸。
   const scale = Math.min(1, 2560 / Math.max(width, height));
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
@@ -338,11 +352,13 @@ export function keepPhoto(canvas, source, mirror = false) {
   ctx.save();
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // 只翻轉前鏡頭拍到的照片。貼圖和字標稍後才畫，文字才不會反過來。
   if (mirror) ctx.setTransform(-1, 0, 0, 1, canvas.width, 0);
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   ctx.restore();
 }
 
+// 這裡存的是高度除以寬度。Logo 用加白邊後的比例，原圖比例另存在 logoRatios。
 export const ratios = { clip: 124/277, bezier: 149/171, star: 190/178, ring: 1, beaded: 1, cross: 1, arrow: 1, bubble: 64/260, mark: .964, lockup: .573 };
 // 這兩個 Logo 去背做成貼紙：沿外形留一圈白邊，寬度含白邊。
 const logoRatios = { mark: 273/284, lockup: 334/603 };
@@ -383,6 +399,7 @@ function sticker(image, ratio, width) {
   canvas.width = w + edge * 2;
   canvas.height = Math.round(h + edge * 2);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  // 沿圓周往不同方向多畫幾次，再把有圖的地方填白，就能做出一圈白邊。
   for (let i = 0; i < 48; i++) {
     const angle = i * Math.PI / 24;
     ctx.drawImage(image, edge + Math.cos(angle) * (edge - 2), edge + Math.sin(angle) * (edge - 2), w, h);
@@ -396,6 +413,7 @@ function sticker(image, ratio, width) {
   const outside = new Uint8Array(cols * rows);
   const queue = [];
   const visit = at => {
+    // 每個像素有紅、綠、藍、透明度四個值。第四個值超過一半就當作邊界。
     if (outside[at] || data[at * 4 + 3] > 127) return;
     outside[at] = 1;
     queue.push(at);
@@ -418,6 +436,7 @@ function sticker(image, ratio, width) {
   return canvas;
 }
 
+// 先等素材載入並做好兩張 Logo 貼紙，app.js 才開放拍照和選圖。
 export async function loadArt() {
   const loading = Object.entries(paths).map(async ([key, path]) => {
     images[key] = await loadImage("assets/" + path + ".svg");
@@ -427,6 +446,7 @@ export async function loadArt() {
   images.lockup = sticker(images.lockup, logoRatios.lockup, 644);
 }
 
+// 在現有畫面上依序疊底圖、貼圖和字標。label 是選項編號，size 是縮放倍率。
 export function drawFrame(ctx, index, format = formats.post, label = 0, tagged = false, size = 1, positions = {}) {
   const { frames, labels, rounded } = format;
   const { y: labelY, shift } = labels[label];
@@ -440,6 +460,7 @@ export function drawFrame(ctx, index, format = formats.post, label = 0, tagged =
     if (corner && key !== "star") logo = art.bounds;
     const image = images[key];
     const height = width * ratios[key];
+    // 每張貼圖各自儲存和還原座標系統，旋轉或翻轉才不會影響下一張。
     ctx.save();
     ctx.translate(art.x, art.y);
     const scale = art.width / width;

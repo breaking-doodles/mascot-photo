@@ -1,3 +1,4 @@
+// 用 Node 測試 frames.js 的構圖與裁切，並模擬瀏覽器測試 camera.js，不會開啟實體鏡頭。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { drawFrame, accountPosition, artPosition, anchor, crop, formats, ratios, sizes, styles, keepPhoto } from "../frames.js";
@@ -32,6 +33,7 @@ test("兩種版型至少四組，素材一一對應", () => {
   assert.equal(new Set(styles.map(({ name }) => name)).size, styles.length);
 });
 
+// top 和 bottom 是臉部區域占照片高度的起訖比例。左右邊界固定在 1080 的四分之一和四分之三。
 for (const [type, top, bottom] of [["post", .18, .62], ["story", .22, .60]]) {
   test(type + " 主角都在，旋轉後仍避開臉部並留在安全區", () => {
     const { frames, height: outputHeight, labels } = formats[type];
@@ -48,6 +50,7 @@ for (const [type, top, bottom] of [["post", .18, .62], ["story", .22, .60]]) {
         const c = Math.abs(Math.cos(radians));
         const s = Math.abs(Math.sin(radians));
         const height = width * ratios[name];
+        // 旋轉後的外框可能比原圖寬。用半寬和半高從中心往兩側推算邊界。
         const dx = (c * width + s * height) / 2;
         const dy = (s * width + c * height) / 2;
         assert.ok(x + dx <= 270 || x - dx >= 810 ||
@@ -67,7 +70,9 @@ for (const format of Object.values(formats)) {
   const story = format === formats.story;
   const faceTop = format.height * (story ? .22 : .18);
   const faceBottom = format.height * (story ? .60 : .62);
+  // 旋轉和縮放會有浮點誤差，座標相差不到十億分之一就視為相同。
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + " ≠ " + b);
+  // 這裡用外框左上角檢查安全區，傳入主角位置前要先把中心座標換算成左上角。
   function safe(x, y, width, height) {
     assert.ok(x >= 0 && x + width <= 1080);
     assert.ok(y >= format.top && y + height <= (story ? 1670 : 1440));
@@ -133,6 +138,7 @@ for (const format of Object.values(formats)) {
               pos.startsWith("b") ? format.accountY : story ? 260 : 60);
             if (same) {
               let plate;
+              // 只記錄圓角底板的繪圖參數，其他畫布操作交給空函式，確認實際畫的位置跟計算結果一致。
               const ctx = new Proxy({
                 measureText: () => ({ width: 144 }),
                 roundRect: (...args) => { plate = args; },
@@ -156,6 +162,7 @@ test("切換和關閉後才取得的串流也會停止", async t => {
     if (old) Object.defineProperty(globalThis, "navigator", old);
     else delete globalThis.navigator;
   });
+  // 先存下每次請求的完成函式，讓第二次請求先完成，模擬快速切換鏡頭。
   const mediaDevices = { getUserMedia: () => new Promise(resolve => pending.push(resolve)) };
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { mediaDevices } });
   const video = { classList: { toggle() {} }, play() {} };
@@ -191,6 +198,7 @@ test("字標都能關閉，限動可放上方或下方，且避開 IG 介面和�
   }
 });
 
+// 暫時換掉全域的瀏覽器裝置介面，測完再還原。清單刻意放入名稱像後鏡頭的麥克風。
 function mockCamera(t, getUserMedia, enumerateDevices = async () => [
   { kind: "audioinput", label: "Back", deviceId: "mic" },
   { kind: "videoinput", label: "Front", deviceId: "1" },
@@ -233,6 +241,7 @@ test("指定方向失敗，用標籤找到後鏡頭", async t => {
   assert.equal(video.mirror, false);
 });
 
+// 第一組讓設定和名稱互相矛盾，第二組拿掉設定，檢查判斷方向的優先順序。
 for (const [label, mode] of [["Back", "user"], ["前置鏡頭", undefined]]) {
   test("指定方向和編號都失敗，ideal 依" + (mode ? "設定" : "標籤") + "辨認前鏡頭", async t => {
     const calls = [];
@@ -270,6 +279,7 @@ test("列舉時關閉，不再開鏡頭", async t => {
   assert.equal(calls, 1);
 });
 
+// 第二次用裝置編號，第三次只指定偏好方向。兩個階段都有可能遇到使用者關閉相機。
 for (const step of [2, 3]) {
   test("第 " + step + " 次開鏡頭時關閉，遲到的串流會停止", async t => {
     const stream = mockStream("Back");
