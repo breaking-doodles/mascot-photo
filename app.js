@@ -1,3 +1,5 @@
+// app.js 控制 index.html 的首頁、相機和結果頁。鏡頭交給 camera.js，照片和貼圖交給 frames.js。
+// 目錄：畫面狀態與位置選單、縮圖與預覽、切換畫面、拍照與讀圖、按鈕事件、暫停與恢復。
 import { camera } from "./camera.js";
 import { drawFrame, crop, formats, sizes, styles, keepPhoto, loadArt } from "./frames.js";
 
@@ -6,6 +8,7 @@ const video = $("video");
 const lens = camera(video);
 const canvas = $("canvas");
 const ctx = canvas.getContext("2d");
+// 這張畫布不顯示在頁面上。保留未裁切、未加貼圖的照片，換版型時才能重新取景。
 const original = document.createElement("canvas");
 let format = formats.post;
 const status = $("[role=status]");
@@ -35,6 +38,7 @@ let frame = 0;
 let tagged = false;
 let size = 1; // 預設「中」，太大容易擋到旁邊的人
 const picked = new Map(); // 兩種版型各自記住字標位置
+// 每次呼叫 show 都會換編號。等鏡頭或照片準備好時，先核對編號，避免舊結果蓋掉新畫面。
 let revision = 0;
 let files, canShare;
 let ready = false;
@@ -47,6 +51,7 @@ function press(buttons, index) {
   buttons.forEach((button, i) => button.setAttribute("aria-pressed", i === index));
 }
 
+// 主角用構圖編號分開記位置，帳號則在所有構圖共用同一個位置。
 const positions = {};
 const panel = $("#positions");
 const toggle = $("#position");
@@ -56,6 +61,7 @@ const accounts = $("#accounts");
 function setPanel(open) {
   panel.hidden = !open;
   toggle.setAttribute("aria-expanded", open);
+  // 先恢復向下展開再量高度，橫拿時才知道下方還放不放得下。
   panel.classList.remove("above");
   if (open && matchMedia("(orientation: landscape)").matches && panel.getBoundingClientRect().bottom > innerHeight) {
     panel.classList.add("above");
@@ -88,11 +94,13 @@ for (const group of [corners, accounts]) {
   }
 }
 
+// 同步按鈕的選取狀態並重畫整排縮圖。只有結果頁的縮圖會帶入照片。
 function options() {
   const { corner, group = "Logo" } = styles[frame];
   corners.hidden = !corner;
   corners.querySelector("span").textContent = group;
   corners.setAttribute("aria-label", group);
+  // 字標開著時，帳號跟著字標走，不能單獨移動。
   accounts.hidden = page !== "result" || !tagged || format.labels[label()].y !== null;
   $("#positions p").hidden = !corners.hidden || !accounts.hidden;
   for (const group of [corners, accounts]) {
@@ -135,12 +143,14 @@ function options() {
   }
 }
 
+// 相機畫面由下層的影片播放，這層畫布只畫貼圖和字標。
 function preview() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawFrame(ctx, frame, format, label(), false, sizes[size].scale, positions);
   options();
 }
 
+// 切換畫面時會關鏡頭、釋放舊照片網址。留在結果頁重做合照也會走這裡。
 function show(next, message = "") {
   // 只是換選項時保留按鈕，畫面才不會跳動。
   const again = next === "result" && page === "result";
@@ -195,6 +205,7 @@ async function start(target = facing) {
     $("#shoot").disabled = false;
     if (document.activeElement === document.body) $("#shoot").focus();
     status.textContent = unchanged ? "這個瀏覽器切不到另一顆鏡頭，請用 Safari、Chrome 開啟。" : "";
+    // 手機可能只列出一顆鏡頭。觸控裝置和已經試過切換的人都能再試。
     if (switching || matchMedia("(pointer: coarse)").matches) {
       $("#switch").hidden = false;
       return;
@@ -219,6 +230,7 @@ function result() {
   ctx.drawImage(original, ...rect, 0, 0, canvas.width, canvas.height);
   drawFrame(ctx, frame, format, label(), tagged, sizes[size].scale, positions);
   options();
+  // 先把合照轉成檔案，按分享時就能趁瀏覽器還認得這次點擊，立刻叫出分享選單。
   canvas.toBlob(blob => {
     if (current !== revision) return;
     if (!blob) {
@@ -238,6 +250,7 @@ function result() {
   }, "image/jpeg", .92);
 }
 
+// 優先依照片記錄的方向讀圖。瀏覽器無法用這個方式解碼時，改用圖片元素。
 async function readPhoto(file) {
   let image, url;
   try {
@@ -261,6 +274,7 @@ function busy(value) {
 
 fileInput.onchange = async () => {
   const [file] = fileInput.files;
+  // 清掉欄位，下一次選同一張照片也能觸發變更事件。
   fileInput.value = "";
   if (!file) return;
   if (file.type && !file.type.startsWith("image/")) {
@@ -292,6 +306,7 @@ for (const button of document.querySelectorAll("#formats button")) {
     if (format === formats[button.value]) return;
     format = formats[button.value];
     press([...$("#formats").children], Object.values(formats).indexOf(format));
+    // 改畫布高度會清空畫面。同步取景框比例和檔名後，要依目前頁面重畫。
     canvas.height = format.height;
     $("#studio").style.setProperty("--ratio", canvas.width / format.height);
     save.download = "breaking-doodles-" + button.value + ".jpg";
@@ -359,6 +374,7 @@ share.onclick = async () => {
   }
 };
 
+// 切到背景時只暫停正在用的相機，回到前景才重新開啟。
 function pause() {
   setPanel(false);
   if (page === "camera") show("paused", "相機已暫停");
